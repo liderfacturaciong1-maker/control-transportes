@@ -36,7 +36,7 @@ async function startCamera(){const state=window.ctInvoiceReceiveApi?.snapshot();
  if(typeof BarcodeDetector!=='undefined'&&formats.includes('code_128')){const detector=new BarcodeDetector({formats:['code_128']});let tries=0;const tick=async()=>{if(!active)return;try{for(const item of await detector.detect(video)){if(item.rawValue){await acceptScan(item.rawValue);return}}}catch{}if(++tries>=28){await fallback(video);return}timer=setTimeout(tick,250)};tick();}else await fallback(video);
  }catch(e){stop();message('No se pudo abrir la cámara: '+e.message,true)}}
 function init(){const card=$('ctInvoiceReceiveScanner'),workspace=$('workspace');if(!card||!workspace)return;
- const update=()=>{card.hidden=workspace.hidden;if(workspace.hidden)stop()};new MutationObserver(update).observe(workspace,{attributes:true,attributeFilter:['hidden']});update();
+ const update=()=>{if(workspace.hidden)stop()};new MutationObserver(update).observe(workspace,{attributes:true,attributeFilter:['hidden']});update();
  $('ctReceiveProcess').addEventListener('click',process);
  $('ctReceiveBarcode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();process()}});
  $('ctReceiveCamera').addEventListener('click',startCamera);$('ctReceiveStop').addEventListener('click',stop);
