@@ -58,6 +58,22 @@ async function purgeAll(){
 async function importFile(file){if(!file||!canUpload)return;try{const book=XLSX.read(await file.arrayBuffer(),{type:'array'}),ws=book.Sheets[book.SheetNames[0]];let a=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});let at=a.findIndex(r=>r.some(c=>normalize(c)==='TRANSPORTE')&&r.some(c=>normalize(c)==='VIAJE')&&r.some(c=>normalize(c)==='PLACA'));if(at<0)throw Error('El archivo debe tener las columnas Transporte, Viaje y Placa.');const header=a[at].map(normalize);const indices=['TRANSPORTE','VIAJE','PLACA'].map(x=>header.indexOf(x));const loaded=a.slice(at+1).map(r=>({transporte:String(r[indices[0]]||'').trim(),viaje:String(r[indices[1]]||'').trim(),placa:normalize(r[indices[2]])})).filter(r=>r.transporte&&r.placa);if(!loaded.length)throw Error('El Excel no contiene filas válidas.');if(!confirm(`¿Agregar ${loaded.length} registros del Excel? Se conservarán todas las facturas pendientes, restringidas y entregadas de días anteriores, sin duplicar registros abiertos.`))return;await rpc('ct_validation_invoices_import',{p_rows:loaded});await load();$('meta').textContent=`Último archivo: ${file.name} · ${loaded.length} registros importados`;}catch(e){alertStatus('Error de importación: '+e.message,true)}finally{$('excel').value=''}}
 async function modify(id,field){if(!write)return;const item=rows.find(r=>r.id===id);if(!item)return;if(!restrictionsOk)return alertStatus('No se puede modificar: primero debe funcionar el cruce con restricciones.',true);const val=field==='recibido'?item.recibido!==true:true;if(field==='entregada'&&groupRestricted(item))return alertStatus('La factura está en restricción y no se puede entregar hasta que se libere.',true);if(field==='entregada'&&item.recibido!==true)return alertStatus('Primero confirma Recibido antes de entregar la factura.',true);if(field==='entregada'&&!confirm(`¿Marcar como entregada la factura del transporte ${item.transporte}?`))return;try{await rpc('ct_validation_invoice_status',{p_id:id,p_field:field,p_value:val});await load()}catch(e){alertStatus(e.message,true)}}
 async function complete(){if(!write||!restrictionsOk)return;const pending=rows.filter(r=>!r.entregada&&r.recibido!==true);if(!pending.length)return;if(!confirm(`¿Marcar las ${pending.length} facturas pendientes como recibidas?`))return;let errors=0;for(const r of pending){try{await rpc('ct_validation_invoice_status',{p_id:r.id,p_field:'recibido',p_value:true})}catch(e){errors++}}await load();if(errors)alertStatus(`${errors} facturas no se pudieron actualizar.`,true)}
+// v6.34: Recepción por escaneo. Se conserva la misma autorización de edición del servidor.
+// Nunca marca "entregada" ni modifica registros si el transporte no coincide.
+window.ctInvoiceReceiveApi={
+ snapshot:()=>({rows:rows.map(r=>({...r})),write}),
+ receive:async(id)=>{
+  if(!write)throw Error('Usuario sin permiso para registrar facturas recibidas.');
+  const row=rows.find(r=>String(r.id)===String(id));
+  if(!row)throw Error('La factura ya no está en el listado. Actualiza e intenta nuevamente.');
+  if(row.entregada)throw Error('Esta factura ya figura como entregada; no se modificó.');
+  if(row.recibido===true)throw Error('Esta factura ya estaba marcada como recibida.');
+  await rpc('ct_validation_invoice_status',{p_id:row.id,p_field:'recibido',p_value:true});
+  // Actualiza las tres tablas para reflejar el chulito verde al instante.
+  await load();
+  return {transporte:row.transporte,placa:row.placa,viaje:row.viaje};
+ }
+};
 // v6.33: API privada para escaneo de facturas. No expone PIN ni cliente Supabase.
 window.ctInvoiceScanApi={
  snapshot:()=>({rows:rows.map(r=>({...r})),write,restrictionsOk,restrictedIds:rows.filter(r=>groupRestricted(r)).map(r=>r.id)}),
