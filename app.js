@@ -476,11 +476,16 @@ async function ctLoadValidacionesPermission(){
  catch(e){console.warn('Permiso de Validaciones Operación:',e.message);}
  $('ctValidacionesEntry')?.classList.toggle('hidden',!ctValidacionesAllowed);
 }
-async function ctOpenValidaciones(){
- if(!loginPin)return;
- await ctLoadValidacionesPermission();
+function ctOpenValidaciones(){
+ // La autorización ya se consultó al ingresar. Evitar una segunda RPC al hacer clic:
+ // si la consulta se bloqueaba, el botón parecía no hacer nada.
+ if(!loginPin){toast('Ingresa tu PIN para acceder a Validaciones Operación');return;}
  if(!ctValidacionesAllowed){toast('Sin permiso para Validaciones Operación');return;}
- ctOpenAuthorizedModule('validaciones-operacion/index.html');
+ window.ctNavigationSession?.save(loginPin);
+ const entry=$('ctValidacionesEntry');
+ if(entry){entry.disabled=true;entry.title='Abriendo Validaciones Operación…';}
+ ctOpenAuthorizedModule('/validaciones-operacion/index.html');
+ // El módulo destino vuelve a comprobar el permiso en Supabase antes de mostrar información.
 }
 let ctBillingAllowed=false,ctBillingOpen=false,ctBillingTabs={rotation:false,handover:false,rotation_edit:false,handover_edit:false};
 async function ctBillingLoadTabs(){
@@ -600,7 +605,7 @@ async function ctT4Check(){
   if(!error&&data?.can_view===true)btn.classList.remove('hidden');
  }catch(err){console.warn('Atenciones T4 aún no configurado:',err)}
 }
-async function showApp(){void ctUrbanCheck();void ctT4Check();void ctSoxCheck();$("ctReturnsEntry")?.classList.toggle("hidden",!ctReturnsAllowed);$("ctPorteriaBillingEntry")?.classList.toggle("hidden",!ctBillingAllowed);$("ctFinanceEntry")?.classList.toggle("hidden",!ctFinanceAllowed);$("ctValidacionesEntry")?.classList.toggle("hidden",!ctValidacionesAllowed);$("ctPrecintosEntry")?.classList.remove("hidden");$("ctManualRefresh")?.classList.remove("hidden");$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");$("userName").textContent=user.name;$("connection").textContent="● Conectado";if(permissions.can_upload||permissions.is_admin)$("uploadPanel").classList.remove("hidden");if(permissions.can_create_users||permissions.is_admin)$("usersPanel").classList.remove("hidden");if(permissions.can_delete_all_transports||permissions.is_admin)$("deletePanel").classList.remove("hidden");if(permissions.is_admin||permissions.can_create_users){$("checkinPermissionLabel").classList.remove("hidden")}$("historyPanel").classList.toggle("hidden",!permissions.is_admin);setupAdminModuleToggles();setupCheckinCollapses();ctSetupCheckinFilters();ctSetupActionSettings();applyModuleRights();if(permissions.is_admin){$("permissionLabel").classList.remove("hidden");$("createPermissionLabel").classList.remove("hidden");$("deletePermissionLabel").classList.remove("hidden");$("statusPermissionLabels").classList.remove("hidden")}updateRoleOptions();await refresh();await refreshCheckin();await loadSharedCheckin();subscribe();if(permissions.is_admin)loadUsers();if(!canModule("cargo","view"))switchModule(canModule("checkin","view")?"checkin":"brujula");else playCargoSplash();ctOpenRequestedModule()}
+async function showApp(){void ctUrbanCheck();void ctT4Check();void ctSoxCheck();$("ctReturnsEntry")?.classList.toggle("hidden",!ctReturnsAllowed);$("ctPorteriaBillingEntry")?.classList.toggle("hidden",!ctBillingAllowed);$("ctFinanceEntry")?.classList.toggle("hidden",!ctFinanceAllowed);$("ctValidacionesEntry")?.classList.toggle("hidden",!ctValidacionesAllowed);$("ctPrecintosEntry")?.classList.remove("hidden");$("ctInventarioEntry")?.classList.remove("hidden");$("ctManualRefresh")?.classList.remove("hidden");$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");$("userName").textContent=user.name;$("connection").textContent="● Conectado";if(permissions.can_upload||permissions.is_admin)$("uploadPanel").classList.remove("hidden");if(permissions.can_create_users||permissions.is_admin)$("usersPanel").classList.remove("hidden");if(permissions.can_delete_all_transports||permissions.is_admin)$("deletePanel").classList.remove("hidden");if(permissions.is_admin||permissions.can_create_users){$("checkinPermissionLabel").classList.remove("hidden")}$("historyPanel").classList.toggle("hidden",!permissions.is_admin);setupAdminModuleToggles();setupCheckinCollapses();ctSetupCheckinFilters();ctSetupActionSettings();applyModuleRights();if(permissions.is_admin){$("permissionLabel").classList.remove("hidden");$("createPermissionLabel").classList.remove("hidden");$("deletePermissionLabel").classList.remove("hidden");$("statusPermissionLabels").classList.remove("hidden")}updateRoleOptions();await refresh();await refreshCheckin();await loadSharedCheckin();subscribe();if(permissions.is_admin)loadUsers();if(!canModule("cargo","view"))switchModule(canModule("checkin","view")?"checkin":"brujula");else playCargoSplash();ctOpenRequestedModule()}
 // v5.63: borrar solo Viajes en Línea y verificar en el servidor ANTES y DESPUÉS.
 let ctOnlineClearBusy=false;
 function ctUpdateOnlineClearButton(){
