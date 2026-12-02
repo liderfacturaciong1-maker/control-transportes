@@ -1,4 +1,21 @@
 (()=>{'use strict';
+
+function cameraError(error){
+ const name=String(error?.name||'');
+ if(name==='NotAllowedError'||name==='PermissionDeniedError'||name==='SecurityError')return 'Permiso de cámara denegado. Pulsa el candado junto a la dirección, permite Cámara y vuelve a intentar.';
+ if(name==='NotFoundError'||name==='DevicesNotFoundError')return 'No se encontró una cámara. En computador conecta una webcam; en celular verifica que la cámara funcione.';
+ if(name==='NotReadableError'||name==='TrackStartError')return 'La cámara está ocupada. Cierra otras aplicaciones o pestañas que estén utilizando la cámara.';
+ if(name==='OverconstrainedError')return 'No se pudo seleccionar la cámara solicitada.';
+ if(name==='AbortError')return 'La cámara interrumpió la conexión. Intenta abrirla de nuevo.';
+ return String(error?.message||error||'Error desconocido al abrir la cámara.');
+}
+async function requestCamera(){
+ if(!window.isSecureContext)throw Error('La cámara necesita una conexión HTTPS (abre la URL https://control-transportes-ten.vercel.app).');
+ if(!navigator.mediaDevices?.getUserMedia)throw Error('Este navegador no permite acceso a cámara. Prueba Chrome o Safari actualizado en HTTPS.');
+ try{return await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}})}
+ catch(e){if(e?.name==='OverconstrainedError'||e?.name==='NotFoundError')return navigator.mediaDevices.getUserMedia({audio:false,video:true});throw e}
+}
+
 const $=id=>document.getElementById(id);
 const compact=x=>String(x??'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
 let videoStream=null,active=false,reader=null,controls=null,timer=null,processing=false,count=0;
@@ -29,12 +46,12 @@ async function process(){if(processing)return;const api=window.ctInvoiceReceiveA
  finally{processing=false;$('ctReceiveProcess').disabled=false}
 }
 async function acceptScan(raw){if(!active||processing)return;try{parseTransport(raw)}catch{return} $('ctReceiveBarcode').value=raw;stop();await process()}
-async function fallback(video){if(!active)return;try{if(!window.ZXingBrowser){await new Promise((resolve,reject)=>{const existing=document.querySelector('script[data-ct-zxing-receive]');if(existing){if(window.ZXingBrowser)return resolve();existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',()=>reject(Error('Error cargando ZXing')),{once:true});return}const s=document.createElement('script');s.dataset.ctZxingReceive='1';s.src='https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.min.js';s.onload=resolve;s.onerror=()=>reject(Error('No se pudo cargar el lector ZXing'));document.head.appendChild(s)})}if(!active)return;reader=new window.ZXingBrowser.BrowserMultiFormatReader();controls=await reader.decodeFromVideoElement(video,result=>{if(result)acceptScan(result.getText())});}catch(e){message('El lector alternativo no está disponible: '+e.message,true)}}
-async function startCamera(){const state=window.ctInvoiceReceiveApi?.snapshot();if(!state?.write)return message('Debes ingresar con un usuario autorizado para escanear.',true);stop();
- try{if(!navigator.mediaDevices?.getUserMedia)throw Error('El navegador no admite cámara o la página no utiliza HTTPS.');videoStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});const video=$('ctReceiveVideo');video.srcObject=videoStream;$('ctReceiveCameraPanel').hidden=false;await video.play();active=true;message('Cámara activa. Enfoca el código de barras de la factura.');
+async function fallback(video){if(!active)return;try{if(!window.ZXingBrowser){await new Promise((resolve,reject)=>{const existing=document.querySelector('script[data-ct-zxing-receive]');if(existing){if(window.ZXingBrowser)return resolve();existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',()=>reject(Error('Error cargando ZXing')),{once:true});return}const s=document.createElement('script');s.dataset.ctZxingReceive='1';s.src='https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.min.js';s.onload=resolve;s.onerror=()=>reject(Error('No se pudo cargar el lector ZXing'));document.head.appendChild(s)})}if(!active)return;reader=new window.ZXingBrowser.BrowserMultiFormatReader();controls=await reader.decodeFromVideoElement(video,result=>{if(result)acceptScan(result.getText())});}catch(e){message('La cámara está abierta, pero no se pudo iniciar el reconocimiento de códigos. '+e.message+'. Puedes usar un lector USB/Bluetooth o introducir el transporte.',true)}}
+async function startCamera(){const state=window.ctInvoiceReceiveApi?.snapshot();if(!state?.write)return message('Debes ingresar con un usuario autorizado para escanear.',true);stop();message('Solicitando permiso de cámara… Comprueba si el navegador muestra una solicitud de autorización.');
+ try{if(!navigator.mediaDevices?.getUserMedia)throw Error('El navegador no admite cámara o la página no utiliza HTTPS.');videoStream=await requestCamera();const video=$('ctReceiveVideo');video.srcObject=videoStream;$('ctReceiveCameraPanel').hidden=false;active=true;await video.play();message('Cámara activa. Enfoca el código de barras de la factura.');
  let formats=[];if(typeof BarcodeDetector!=='undefined')try{formats=await BarcodeDetector.getSupportedFormats()}catch{}
  if(typeof BarcodeDetector!=='undefined'&&formats.includes('code_128')){const detector=new BarcodeDetector({formats:['code_128']});let tries=0;const tick=async()=>{if(!active)return;try{for(const item of await detector.detect(video)){if(item.rawValue){await acceptScan(item.rawValue);return}}}catch{}if(++tries>=28){await fallback(video);return}timer=setTimeout(tick,250)};tick();}else await fallback(video);
- }catch(e){stop();message('No se pudo abrir la cámara: '+e.message,true)}}
+ }catch(e){stop();message('No se pudo abrir la cámara: '+cameraError(e),true)}}
 function init(){const card=$('ctInvoiceReceiveScanner'),workspace=$('workspace');if(!card||!workspace)return;
  const update=()=>{if(workspace.hidden)stop()};new MutationObserver(update).observe(workspace,{attributes:true,attributeFilter:['hidden']});update();
  $('ctReceiveProcess').addEventListener('click',process);
