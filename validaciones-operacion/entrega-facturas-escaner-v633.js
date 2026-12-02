@@ -1,4 +1,21 @@
 (()=>{'use strict';
+
+function cameraError(error){
+ const name=String(error?.name||'');
+ if(name==='NotAllowedError'||name==='PermissionDeniedError'||name==='SecurityError')return 'Permiso de cámara denegado. Pulsa el candado junto a la dirección, permite Cámara y vuelve a intentar.';
+ if(name==='NotFoundError'||name==='DevicesNotFoundError')return 'No se encontró una cámara. En computador conecta una webcam; en celular verifica que la cámara funcione.';
+ if(name==='NotReadableError'||name==='TrackStartError')return 'La cámara está ocupada. Cierra otras aplicaciones o pestañas que estén utilizando la cámara.';
+ if(name==='OverconstrainedError')return 'No se pudo seleccionar la cámara solicitada.';
+ if(name==='AbortError')return 'La cámara interrumpió la conexión. Intenta abrirla de nuevo.';
+ return String(error?.message||error||'Error desconocido al abrir la cámara.');
+}
+async function requestCamera(){
+ if(!window.isSecureContext)throw Error('La cámara necesita una conexión HTTPS (abre la URL https://control-transportes-ten.vercel.app).');
+ if(!navigator.mediaDevices?.getUserMedia)throw Error('Este navegador no permite acceso a cámara. Prueba Chrome o Safari actualizado en HTTPS.');
+ try{return await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}})}
+ catch(e){if(e?.name==='OverconstrainedError'||e?.name==='NotFoundError')return navigator.mediaDevices.getUserMedia({audio:false,video:true});throw e}
+}
+
 const $=id=>document.getElementById(id), norm=x=>String(x??'').trim().toUpperCase().replace(/\s+/g,'');
 let stream=null,reading=false,scanTimer=null,controls=null,reader=null,pending=null,busy=false;
 const msg=(s,err=false)=>{const e=$('ctInvoiceScanFeedback');e.textContent=s;e.style.color=err?'#b42318':'#174868'};
@@ -13,15 +30,15 @@ function parseCode(raw){const text=String(raw||'').trim();let field=null;
 }
 function stop(){reading=false;clearTimeout(scanTimer);try{controls?.stop?.()}catch{}controls=null;try{reader?.reset?.()}catch{}reader=null;stream?.getTracks().forEach(t=>t.stop());stream=null;$('ctInvoiceScanVideo').srcObject=null;$('ctInvoiceScanCameraPanel').hidden=true}
 function acceptCode(value){if(!reading)return;const text=String(value||'').trim();try{parseCode(text)}catch{return} $('ctInvoiceBarcode').value=text;stop();process();}
-async function startCamera(){if(!window.ctInvoiceScanApi?.snapshot().write)return msg('Acceso de solo lectura: no puedes entregar facturas.',true);stop();
- try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});const video=$('ctInvoiceScanVideo');video.srcObject=stream;$('ctInvoiceScanCameraPanel').hidden=false;await video.play();reading=true;msg('Enfoca el código de barras completo, incluidos sus extremos.');
+async function startCamera(){if(!window.ctInvoiceScanApi?.snapshot()?.write)return msg('Debes iniciar sesión con un usuario autorizado para entregar facturas.',true);stop();msg('Solicitando permiso de cámara… Si aparece una solicitud del navegador, pulsa Permitir.');
+ try{stream=await requestCamera();const video=$('ctInvoiceScanVideo');video.srcObject=stream;$('ctInvoiceScanCameraPanel').hidden=false;reading=true;await video.play();msg('Enfoca el código de barras completo, incluidos sus extremos.');
  let formats=[];try{formats=await BarcodeDetector.getSupportedFormats()}catch{};
  if(typeof BarcodeDetector!=='undefined'&&formats.includes('code_128')){
   const detector=new BarcodeDetector({formats:['code_128']});let attempts=0;
   const tick=async()=>{if(!reading)return;try{for(const v of await detector.detect(video)){if(v.format==='code_128'){acceptCode(v.rawValue);return}}}catch{}if(++attempts>=28){await fallback(video);return}scanTimer=setTimeout(tick,250)};tick();
  }else await fallback(video);
- }catch(e){msg('No se pudo activar la cámara: '+e.message,true);stop()}}
-async function fallback(video){if(!reading)return;try{if(!window.ZXingBrowser){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.min.js';script.onload=resolve;script.onerror=()=>reject(Error('Sin conexión con el lector alternativo ZXing'));document.head.appendChild(script)})}if(!reading)return;reader=new window.ZXingBrowser.BrowserMultiFormatReader();controls=await reader.decodeFromVideoElement(video,(result)=>{if(result)acceptCode(result.getText())});}catch(e){msg('El lector alternativo no está disponible: '+e.message,true)}}
+ }catch(e){stop();msg('No se pudo activar la cámara: '+cameraError(e),true)}}
+async function fallback(video){if(!reading)return;try{if(!window.ZXingBrowser){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.min.js';script.onload=resolve;script.onerror=()=>reject(Error('Sin conexión con el lector alternativo ZXing'));document.head.appendChild(script)})}if(!reading)return;reader=new window.ZXingBrowser.BrowserMultiFormatReader();controls=await reader.decodeFromVideoElement(video,(result)=>{if(result)acceptCode(result.getText())});}catch(e){msg('La cámara está abierta, pero no se pudo iniciar el lector alternativo: '+e.message+'. Puedes escribir el transporte o usar un lector USB/Bluetooth.',true)}}
 function confirmDelivery(title,details,cb){pending=cb;const modal=$('ctInvoiceScanConfirm');$('ctInvoiceScanConfirmTitle').textContent=title;$('ctInvoiceScanConfirmText').textContent=details;modal.showModal()}
 async function deliver(row){if(busy)return;busy=true;try{await window.ctInvoiceScanApi.deliver(row.id);msg('✓ FACTURA ENTREGADA · Transporte '+row.transporte+' · Placa '+row.placa);$('ctInvoiceBarcode').value='';$('ctInvoiceBarcode').focus()}catch(e){msg('No se pudo guardar la entrega: '+e.message,true)}finally{busy=false}}
 async function process(){if(busy)return;const api=window.ctInvoiceScanApi;if(!api)return msg('Espera a que cargue Validaciones Operación.',true);const state=api.snapshot();if(!state.write)return msg('No tienes permiso para modificar facturas.',true);if(!state.restrictionsOk)return msg('No está disponible el cruce de restricciones. No se permite entregar.',true);
