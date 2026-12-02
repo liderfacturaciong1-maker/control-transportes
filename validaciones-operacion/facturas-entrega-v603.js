@@ -14,7 +14,16 @@ function groupRestricted(row){
 }
 function keyBadge(row){const k=keyStates[clean(row.placa)];if(!k)return '<span class="ctInvoiceKeyBadge unset">SIN REGISTRO</span>';const cls=k.estado==='LLAVE RECIBIDA'?'received':k.estado==='LLAVE PRESTADA'?'loaned':'delivered';return '<span class="ctInvoiceKeyBadge '+cls+'" title="'+esc(k.estado+(k.prestada_a?' · '+k.prestada_a:''))+'">'+esc(k.estado.replace('LLAVE ','').replace('ENTREGADA','ENTREGADA').replace('RECIBIDA','RECIBIDA'))+(k.estado==='LLAVE PRESTADA'&&k.prestada_a?'<small style="display:block">'+esc(k.prestada_a)+'</small>':'')+'</span>';}
 function buttons(row){let state=row.recibido===true?'yes':row.recibido===false?'no':'';return `<td><button class="status ${state}" title="Alternar entre recibido y no recibido" data-id="${row.id}" data-field="recibido" ${!write?'disabled':''}>${row.recibido===true?'✓':row.recibido===false?'✕':'—'}</button></td><td><button class="status deliverAction" title="Marcar como entregada" data-id="${row.id}" data-field="entregada" ${(!write||row.recibido!==true||groupRestricted(row))?'disabled':''}>✓ Entregar</button></td><td>${keyBadge(row)}</td>`;}
-function render(){const active=rows.filter(r=>!r.entregada),allWaiting=active.filter(r=>!groupRestricted(r)),allHeld=active.filter(groupRestricted),allDone=rows.filter(r=>r.entregada);$('readyCount').textContent=allWaiting.length;$('restrictedCount').textContent=allHeld.length;$('deliveredCount').textContent=allDone.length;
+function renderReceptionCounters(){
+ // Contadores globales: no cambian al filtrar por placa o transporte.
+ // La fuente es la misma lista que devuelve Supabase para las tres tablas.
+ const total=rows.length;
+ const received=rows.filter(r=>r.recibido===true).length;
+ const missing=total-received;
+ const metrics={ctKpiTotalInvoices:total,ctKpiReceivedInvoices:received,ctKpiMissingInvoices:missing};
+ for(const [id,value] of Object.entries(metrics)){const node=$(id);if(node)node.textContent=String(value).replace(/\B(?=(\d{3})+(?!\d))/g,'.')}
+}
+function render(){renderReceptionCounters();const active=rows.filter(r=>!r.entregada),allWaiting=active.filter(r=>!groupRestricted(r)),allHeld=active.filter(groupRestricted),allDone=rows.filter(r=>r.entregada);$('readyCount').textContent=allWaiting.length;$('restrictedCount').textContent=allHeld.length;$('deliveredCount').textContent=allDone.length;
 const transportFilter=clean($('ctInvoiceFilterTransport')?.value||''),plateFilter=clean($('ctInvoiceFilterPlate')?.value||'');
 const matches=r=>(!transportFilter||clean(r.transporte).includes(transportFilter))&&(!plateFilter||clean(r.placa).includes(plateFilter));
 const waiting=allWaiting.filter(matches),held=allHeld.filter(matches),done=allDone.filter(matches);
