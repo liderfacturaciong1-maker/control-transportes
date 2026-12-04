@@ -337,6 +337,38 @@ function t1NormalizeDispatchReport(matrix){
  const keep=columns.map((_,i)=>i).filter(i=>columns[i][0]==='CANTIDAD'||rows.some(row=>row[i]!==''));
  return {headers:keep.map(i=>columns[i][0]),rows:rows.map(row=>keep.map(i=>row[i]))};
 }
+// TT04 SAP (Tránsitos): el .xls puede contener texto UTF-16 tabulado.
+// Se conservan las posiciones originales antes de quitar columnas espaciadoras.
+// El encabezado CANTIDAD aparece en la posición 17, pero los valores están en 16.
+function t1NormalizeTransitTT04(matrix){
+ const text=v=>String(v??'').trim();
+ const columns=[
+  ['MATERIAL',0],['DESCRIPCION',2],['No ENTREGA',6],['POS',7],
+  ['FECHA S.M.',8],['FACTURA',9],['DESTINO',11],['ALM',12],
+  ['Origen',14],['LOTE',15],['Cantidad',16],['UMB',18],
+  ['No PEDIDO',19],['ALM',20],['Destino',21],['Placa',22]
+ ];
+ const headIndex=matrix.findIndex(row=>
+  text(row[0]).toUpperCase()==='MATERIAL'&&
+  text(row[2]).toUpperCase()==='DESCRIPCION'&&
+  text(row[6]).toUpperCase()==='NO ENTREGA'&&
+  text(row[17]).toUpperCase()==='CANTIDAD'&&
+  text(row[22]).toUpperCase()==='PLACA'
+ );
+ if(headIndex<0)return null;
+ const rows=[];
+ for(const row of matrix.slice(headIndex+1)){
+  // Descarta rótulos SAP, encabezados repetidos y filas enteramente vacías.
+  if(!/^\d{3,15}$/.test(text(row[0]))||!text(row[2])||!text(row[6]))continue;
+  rows.push(columns.map(([,index])=>{
+   const value=row[index];
+   if(value instanceof Date&&!isNaN(value))return [value.getFullYear(),String(value.getMonth()+1).padStart(2,'0'),String(value.getDate()).padStart(2,'0')].join('-');
+   return text(value);
+  }));
+ }
+ if(!rows.length)throw Error('TT04 no contiene registros de Tránsitos válidos.');
+ return {headers:columns.map(([name])=>name),rows};
+}
 async function t1Upload(kind){const cfg=t1Settings[kind],input=$(cfg.file),file=input.files?.[0];if(!file){t1Message('Selecciona primero el archivo Excel de '+kind+'.',true);return;}
  if(!/\.xlsx?$/i.test(file.name)){t1Message('Solo se permiten archivos .xlsx o .xls.',true);return;}
  if(file.size>8*1024*1024){t1Message('El archivo supera 8 MB.',true);return;}
@@ -344,18 +376,19 @@ async function t1Upload(kind){const cfg=t1Settings[kind],input=$(cfg.file),file=
  try{
  const buffer=await file.arrayBuffer();
  let matrix=t1ParseSapDispatchText(buffer),normalized=null;
- if(matrix&&kind!=='despachos')throw Error('Este formato SAP está habilitado para Despachos.');
+ // El texto SAP se permite también en Tránsitos cuando corresponde al TT04.
  if(!matrix){
   const excel=window.XLSX;
   if(typeof excel?.read!=='function'||typeof excel?.utils?.sheet_to_json!=='function')throw Error('No se pudo cargar el lector Excel. Actualiza la página con Ctrl+Shift+R.');
   const wb=excel.read(buffer,{type:'array',cellDates:true});
   const sheetName=wb.SheetNames.find(n=>n.toLocaleLowerCase('es')===cfg.sheet.toLocaleLowerCase('es'));
-  if(!sheetName&&kind!=='despachos')throw Error(`El Excel debe incluir la hoja «${cfg.sheet}».`);
+  if(!sheetName&&kind!=='despachos'&&!t1NormalizeTransitTT04(excel.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false,blankrows:false})))throw Error(`El Excel debe incluir la hoja «${cfg.sheet}» o ser un reporte TT04 válido.`);
   const selected=sheetName||wb.SheetNames[0];
   matrix=excel.utils.sheet_to_json(wb.Sheets[selected],{header:1,defval:'',raw:false,blankrows:false});
   if(kind==='despachos'&&!sheetName&&!t1NormalizeDispatchReport(matrix))throw Error('No se encontró la hoja «Despachos» ni un reporte SAP de despachos válido.');
  }
  if(kind==='despachos')normalized=t1NormalizeDispatchReport(matrix);
+ if(kind==='transitos')normalized=t1NormalizeTransitTT04(matrix);
  let headers,rows;
  if(normalized){headers=normalized.headers;rows=normalized.rows;}
  else{
@@ -375,7 +408,7 @@ async function t1Upload(kind){const cfg=t1Settings[kind],input=$(cfg.file),file=
  if(headers[0]?.trim().toUpperCase()!=='MATERIAL'||!['DESCRIPCION','CANTIDAD'].every(n=>headers.some(h=>h.trim().toUpperCase()===n)))throw Error('Se requieren MATERIAL, DESCRIPCION y Cantidad.');
  if(!confirm(`¿Guardar «${file.name}» (${rows.length} filas)? Reemplazará solamente el archivo de ${kind}.`))return;
  const {error}=await sb.rpc('ct_t1_file_save',{p_pin:loginPin,p_kind:kind,p_filename:file.name,p_headers:headers,p_rows:rows});if(error)throw error;
- t1Message('Archivo '+file.name+' guardado correctamente.');input.value='';await t1LoadFiles();
+ t1Message('Archivo '+file.name+' guardado correctamente ('+rows.length+' filas). Recuento Material y Vehículos pendientes de llegada actualizados.');input.value='';await t1LoadFiles();
  }catch(e){t1Message('No se pudo guardar: '+e.message,true);}finally{btn.disabled=false;}}
 async function t1Delete(kind){const cfg=t1Settings[kind],cur=t1Cached[kind];if(!cur){t1Message('No hay archivo de '+kind+' para borrar.',true);return;}
  if(!confirm(`¿BORRAR el archivo ${cur.filename||kind} de Supabase? Este proceso no se puede deshacer.`))return;
