@@ -43,6 +43,7 @@
 .pedidos-editor .muted{margin:6px 0 0}
 .pedidos-list-cell{white-space:normal!important;overflow-wrap:anywhere}
 .atendidos-detail{background:#f4fbff;border:2px solid #b4d9ed;border-radius:12px;padding:16px;margin:15px 0}.atendidos-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin:14px 0}.atendidos-field{background:white;border:1px solid #d4e6f1;border-radius:8px;padding:10px;overflow-wrap:anywhere}.atendidos-field small{display:block;color:#526c80;font-weight:650;margin-bottom:5px}.atendidos-field strong{color:#153e60}.atendidos-row{cursor:pointer}.atendidos-row:hover{background:#dfedf7}.atendidos-row.selected{outline:2px solid #1680ac;outline-offset:-2px}
+.t4-socio-controls{display:flex;gap:7px;align-items:center;margin-top:6px}.t4-socio-controls select{flex:1;min-width:0}.t4-socio-controls button{flex:0 0 43px;width:43px;padding:9px 0;font-size:22px}.t4-socio-panel{margin-top:10px;border:1px solid #b9d9ed;border-radius:12px;background:#f3faff;padding:12px;min-width:min(100%,300px)}.t4-socio-panel .bar{margin-top:9px;flex-wrap:nowrap}.t4-socio-panel input{flex:1;width:100%}.t4-socio-list{max-height:210px;overflow:auto;margin-top:10px}.t4-socio-item{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid #dcebf5;padding:5px 0}.t4-socio-item span{min-width:0;overflow-wrap:anywhere}.t4-socio-item button{padding:6px 9px;font-size:12px}.t4-socio-panel .notice{margin:6px 0 0;font-size:12px}@media(max-width:650px){.t4-socio-panel .bar{flex-wrap:wrap}.t4-socio-panel .bar button{width:100%}}
 </style></head><body>
 <header><h1>🚛 Atenciones T4</h1><p>Control Operación CD Girardota · Registro de citas</p></header>
 <main><section id="auth" class="card"><h2>Acceso a Atenciones T4</h2><p class="muted">Ingresa el PIN autorizado por el administrador.</p><div class="bar"><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN personal"><button id="login">Ingresar</button><a href="../index.html">Volver al inicio</a></div><p class="notice" id="loginMsg"></p></section>
@@ -53,7 +54,9 @@
 <label data-stage="cita">Pedido principal<input type="text" name="pedido" inputmode="numeric" pattern="[0-9]+" placeholder="Solo números" required></label>
 <div class="pedidos-editor" data-stage="cita" id="pedidosEditor"><div class="bar"><strong>Pedidos adicionales de la misma cita</strong><button type="button" class="alt" id="addPedido">+ Añadir pedido</button></div><div class="pedidos-inputs" id="extraPedidos"></div><p class="muted small">Todos los pedidos quedarán asociados a una sola cita, placa, socio y atención. El primero se conserva como pedido principal.</p></div>
 <label data-stage="cita">PLACA FISICA<input type="text" name="placa_fisica" maxlength="8" placeholder="JYP260 → COJYP260" required></label>
-<label data-stage="cita">Socio<select name="socio" required></select></label>
+<label data-stage="cita">Socio
+<div class="t4-socio-controls"><select name="socio" required></select><button type="button" id="manageSocioQuick" class="alt hidden" aria-controls="socioQuickPanel" aria-expanded="false" title="Agregar o quitar socios">＋</button></div>
+<div id="socioQuickPanel" class="t4-socio-panel hidden"><strong>Administrar socios</strong><p class="muted small">Solo administradores. Las opciones se guardan para todos los usuarios.</p><div class="bar"><input id="quickNewSocio" maxlength="100" placeholder="Nombre del nuevo socio" autocomplete="off"><button type="button" id="quickAddSocio">Agregar</button></div><div id="quickSocioList" class="t4-socio-list"></div><p id="quickSocioMsg" class="notice" role="status"></p></div></label>
 <label data-stage="cita">Cita (24 horas)<input type="time" name="cita" required></label>
 <label data-stage="atencion">Cumple cita<select name="cumple_cita"><option value="">Seleccionar</option><option>SI</option><option>NO</option></select></label>
 <label data-stage="atencion">TRANSPORTE<input name="transporte" type="text" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10 dígitos"></label>
@@ -199,13 +202,13 @@ async function login(){const p=$('pin').value.trim();try{
  if(!r.is_admin&&!SECTIONS.some(([section])=>can(section)))throw Error('El administrador no te ha autorizado a ninguna pestaña');
  window.ctNavigationSession?.save(p);$('pin').value='';$('auth').classList.add('hidden');$('work').classList.remove('hidden');
  $('userLabel').textContent=r.name||'Usuario';$('permLabel').textContent='Permisos por pestaña';
- $('tabAdmin').classList.toggle('hidden',!r.is_admin);
+ $('tabAdmin').classList.toggle('hidden',!r.is_admin);$('manageSocioQuick').classList.toggle('hidden',!r.is_admin);
  await reload();
  const first=SECTIONS.find(([section])=>can(section));showTab(first?({citas:'Citas',resumen:'Resumen',acumulado:'Acumulado',abonos:'Abonos'}[first[0]]):'Admin');
  if(r.is_admin)await loadPermissionMatrix();
 }catch(e){sessionPin='';rights=null;sectionPermissions={};$('loginMsg').textContent=e.message}}
 $('login').onclick=login;$('pin').onkeydown=e=>{if(e.key==='Enter')login()};$('logout').onclick=()=>{window.ctNavigationSession?.clear(true);sessionPin='';rights=null;sectionPermissions={};citas=[];acumRows=[];abonosRows=[];atendidoSeleccionado=null;atendidosConsultaSerial++;$('work').classList.add('hidden');$('auth').classList.remove('hidden');showTab('Citas')};
-async function reload(){try{await refreshPermissions();const data=await rpc('ct_t4_list',{p_pin:sessionPin});citas=data.citas||[];await loadPedidosExtras();socios=data.socios||[];estados=data.estados||[];setOpts(form.elements.socio,socios);setOpts(form.elements.estado_atencion,estados);render();renderAtendidos();if(atendidoSeleccionado)await abrirDetalleAtendido(atendidoSeleccionado);renderSummary();setAcumYears();setAbonosYears();if(!$('acumuladoView').classList.contains('hidden'))await loadAcumulado();if(!$('abonosView').classList.contains('hidden'))await loadAcumuladoAbonos();if(rights.is_admin)renderAdmin();await reloadNovedades()}catch(e){alertBox('Error al consultar',e.message)}}
+async function reload(){try{await refreshPermissions();const data=await rpc('ct_t4_list',{p_pin:sessionPin});citas=data.citas||[];await loadPedidosExtras();socios=data.socios||[];estados=data.estados||[];setOpts(form.elements.socio,socios);setOpts(form.elements.estado_atencion,estados);render();renderAtendidos();if(atendidoSeleccionado)await abrirDetalleAtendido(atendidoSeleccionado);renderSummary();setAcumYears();setAbonosYears();if(!$('acumuladoView').classList.contains('hidden'))await loadAcumulado();if(!$('abonosView').classList.contains('hidden'))await loadAcumuladoAbonos();if(rights.is_admin){renderAdmin();renderQuickSocios()}await reloadNovedades()}catch(e){alertBox('Error al consultar',e.message)}}
 // Borrado masivo por pestaña: en Citas requiere permiso remove o admin; en las otras pestañas admin. Supabase debe validar el permiso.
 // Resumen de Atención es una vista derivada de Citas T4, no una tabla independiente.
 let t4ClearBusy=false;
@@ -354,8 +357,26 @@ const b=$('save');b.disabled=true;try{const saved=await rpc('ct_t4_save',{p_pin:
  }if(stage==='atencion'){await rpc('ct_t4_novedad_set',{p_pin:sessionPin,p_id:String(editing),p_descripcion:form.elements.descripcion_novedad.value.trim()})}reset();await reload();alertBox('Registro guardado','La información se guardó correctamente. Las columnas pendientes se pueden completar después.')}catch(err){$('formError').textContent=err.message}finally{b.disabled=false}};
 setStage('cita');
 async function deleteRow(c){if(!confirm(`¿Eliminar DEFINITIVAMENTE el pedidos ${pedidosTexto(c)} y TODOS sus abonos y evidencias asociadas? Esta acción no se puede deshacer.`))return;try{await rpc('ct_t4_delete',{p_pin:sessionPin,p_id:c.id});await reload()}catch(e){alertBox('No se pudo eliminar',e.message)}}
+function renderQuickSocios(){
+ const target=$('quickSocioList');target.replaceChildren();
+ if(!rights?.is_admin)return;
+ if(!socios.length){target.append(el('p','No hay socios configurados.'));return}
+ for(const socio of socios){const line=document.createElement('div');line.className='t4-socio-item';line.append(el('span',socio));const remove=el('button','Quitar');remove.type='button';remove.className='danger';remove.onclick=()=>option('socio',socio,true);line.append(remove);target.append(line)}
+}
+$('manageSocioQuick').onclick=()=>{if(!rights?.is_admin)return;const panel=$('socioQuickPanel');panel.classList.toggle('hidden');$('manageSocioQuick').setAttribute('aria-expanded',String(!panel.classList.contains('hidden')));if(!panel.classList.contains('hidden')){renderQuickSocios();$('quickNewSocio').focus()}};
+$('quickAddSocio').onclick=async()=>{
+ if(!rights?.is_admin)return;
+ const value=$('quickNewSocio').value.trim();
+ if(!value){$('quickSocioMsg').textContent='Escribe un nombre para el nuevo socio.';return}
+ if(socios.some(s=>clean(s)===clean(value))){$('quickSocioMsg').textContent='Este socio ya existe.';return}
+ const button=$('quickAddSocio');button.disabled=true;
+ try{await option('socio',value,false);$('quickNewSocio').value='';$('quickSocioMsg').textContent='Socio agregado correctamente.';form.elements.socio.value=socios.find(s=>clean(s)===clean(value))||''}
+ catch(e){$('quickSocioMsg').textContent=e.message}
+ finally{button.disabled=false}
+};
+$('quickNewSocio').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('quickAddSocio').click()}};
 function renderAdmin(){for(const [category,target,data] of [['socio','sociosAdmin',socios],['estado','estadosAdmin',estados]]){$(target).replaceChildren();for(const name of data){const line=document.createElement('p');line.className='bar';line.append(el('span',name));const btn=el('button','Quitar');btn.className='danger';btn.onclick=()=>option(category,name,true);line.append(btn);$(target).append(line)}}}
-async function option(category,name,remove){if(remove&&!confirm(`¿Quitar la opción ${name}?`))return;try{await rpc('ct_t4_admin_option',{p_pin:sessionPin,p_category:category,p_label:name,p_remove:remove});$('newSocio').value='';$('newEstado').value='';await reload();$('adminMsg').textContent='Lista actualizada.'}catch(e){$('adminMsg').textContent=e.message}}
+async function option(category,name,remove){if(!rights?.is_admin)return false;name=String(name||'').trim();if(!name)return false;if(remove&&!confirm(`¿Quitar la opción ${name}?`))return false;try{await rpc('ct_t4_admin_option',{p_pin:sessionPin,p_category:category,p_label:name,p_remove:remove});$('newSocio').value='';$('newEstado').value='';await reload();$('adminMsg').textContent='Lista actualizada.';if(category==='socio')$('quickSocioMsg').textContent=remove?'Socio retirado de la lista.':'Lista de socios actualizada.';return true}catch(e){$('adminMsg').textContent=e.message;if(category==='socio')$('quickSocioMsg').textContent='No se pudo actualizar: '+e.message;throw e}}
 
 // Configuración de estados y descripciones: persistencia segura por RPC.
 function updateDescripcionEstado(){const estado=clean(form.elements.estado_atencion.value);const visible=stage==='atencion'&&Boolean(estadoConfig[estado]);$('descripcionEstadoWrap').classList.toggle('hidden',!visible);form.elements.descripcion_novedad.disabled=stage!=='atencion';form.elements.descripcion_novedad.required=visible;$('descripcionEstadoInfo').textContent=visible?'(obligatoria)': '(opcional)';}
