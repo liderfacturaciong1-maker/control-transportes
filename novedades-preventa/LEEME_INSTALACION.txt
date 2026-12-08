@@ -1,0 +1,26 @@
+NOVEDADES PREVENTA — CONTROL TRANSPORTES CD GIRARDOTA
+
+1. En el proyecto Supabase actual, abre SQL Editor > New query.
+2. Copia y ejecuta íntegramente INSTALAR_SUPABASE.sql. Es una instalación
+   independiente y no reemplaza las tablas de los módulos existentes.
+   Requiere la función de autenticación _transport_user_by_pin y la tabla
+   usuarios que ya utiliza Control Transportes (según el código recibido).
+3. Actualiza el repositorio que Vercel utiliza con todo el contenido de este ZIP
+   conservando las rutas. Publica una nueva versión.
+4. Ingresa como administrador en Control Transportes. Aparecerá Novedades
+   Preventa en la cabecera. Abre el módulo y pulsa Permisos de usuarios.
+5. Asigna Ver o Modificar a cada usuario operativo. Modificar habilita el
+   registro y edición. Sin permiso Ver, el módulo no aparece y el servidor
+   deniega las consultas. Solo administradores pueden eliminar registros.
+6. Prueba con un registro de ejemplo: guarda, consulta el año, filtra, modifica
+   y elimina como administrador. Verifica luego con un usuario de consulta.
+
+Los horarios se escriben en HH:MM (24 horas), incluso si el navegador utiliza
+AM/PM en otros campos. La fecha se guarda como date y se muestra DD/MM/AAAA
+ en Registro Acumulado. El calendario nativo del formulario puede variar según
+la configuración regional del navegador. Las horas pendientes son opcionales.
+Eliminar todo el histórico afecta todos los años y exige confirmación escrita.
+
+No se ejecutó el SQL en la base remota ni se publicó en Vercel desde este chat.
+La comprobación de permisos y las operaciones reales deben validarse después
+ de ejecutar el SQL, con cuentas de prueba autorizadas.
