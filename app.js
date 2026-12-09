@@ -461,13 +461,12 @@ async function login(){
   const {data,error}=await limited("login_by_pin",{p_pin:pin});
   if(error){console.error("Error autenticación:",error);msg.textContent="No se pudo verificar el PIN por un error del servidor. Intenta de nuevo o contacta al administrador.";return;}
   if(!Array.isArray(data)||!data.length){msg.textContent="PIN incorrecto o usuario desactivado.";return;}
-  const pr=await limited("get_user_permissions_by_pin",{p_pin:pin});
+  const [pr,dp]=await Promise.all([limited("get_user_permissions_by_pin",{p_pin:pin}),limited("get_user_all_permissions_by_pin",{p_pin:pin})]);
   if(pr.error||!pr.data?.length){console.error("Error permisos base:",pr.error);msg.textContent="Tu PIN fue aceptado, pero no fue posible consultar los permisos principales. Contacta al administrador.";return;}
-  const dp=await limited("get_user_all_permissions_by_pin",{p_pin:pin});
   if(dp.error||!dp.data?.length){console.error("Error permisos adicionales:",dp.error);msg.textContent="Tu PIN fue aceptado, pero no fue posible consultar los permisos adicionales. Contacta al administrador.";return;}
   user=data[0];loginPin=pin;permissions={...pr.data[0],...dp.data[0]};window.ctNavigationSession?.save(pin);const ctPermShortcut=document.getElementById("ctMainPermissionShortcuts");if(ctPermShortcut){ctPermShortcut.dataset.admin=permissions.is_admin?"yes":"no";ctPermShortcut.classList.toggle("hidden",!permissions.is_admin);}
   try{sessionStorage.setItem("transport_user",JSON.stringify(user));}catch(e){console.warn("SessionStorage:",e);}
-  await loadModuleRights();await ctLoadReturnsPermission();await ctFetchActions();await showApp();window.ctNavigationSession?.save(pin);msg.textContent="";
+  await Promise.all([loadModuleRights(),ctLoadReturnsPermission(),ctFetchActions()]);await showApp();window.ctNavigationSession?.save(pin);msg.textContent="";
  }catch(e){console.error("No se completó el inicio de sesión:",e);msg.textContent=e.message?.includes("Tiempo de espera")?e.message:"No se pudo completar el ingreso. Verifica tu conexión y vuelve a intentarlo.";}
  finally{button.disabled=false;}
 }
@@ -562,7 +561,7 @@ function ctBillingCloseModule(){
  ctBillingOpen=false;$('ctPorteriaBillingModule').classList.add('hidden');$('app').classList.remove('hidden');$('ctReturnsBack').classList.add('hidden');$('ctPorteriaBillingEntry').classList.toggle('hidden',!ctBillingAllowed);$('ctReturnsEntry').classList.toggle('hidden',!ctReturnsAllowed);$('ctManualRefresh')?.classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});
 }
 let ctReturnsAllowed=false,ctReturnsOpen=false;
-async function ctLoadReturnsPermission(){ctReturnsAllowed=false;try{const {data,error}=await sb.rpc('ct_devoluciones_can_access',{p_pin:loginPin});if(error)throw error;ctReturnsAllowed=data===true;}catch(e){console.warn('No se pudo verificar acceso a Devoluciones:',e.message);ctReturnsAllowed=false;}$('ctReturnsEntry')?.classList.toggle('hidden',!ctReturnsAllowed);await ctLoadFinancePermission();await ctLoadValidacionesPermission();await ctBillingCheckAccess();}
+async function ctLoadReturnsPermission(){ctReturnsAllowed=false;try{const {data,error}=await sb.rpc('ct_devoluciones_can_access',{p_pin:loginPin});if(error)throw error;ctReturnsAllowed=data===true;}catch(e){console.warn('No se pudo verificar acceso a Devoluciones:',e.message);ctReturnsAllowed=false;}$('ctReturnsEntry')?.classList.toggle('hidden',!ctReturnsAllowed);await Promise.all([ctLoadFinancePermission(),ctLoadValidacionesPermission(),ctBillingCheckAccess()]);}
 // v6.30: módulos independientes en otra pestaña. No se comparte el PIN.
 function ctOpenModuleNewTab(module){
  const allowed=module==='returns'?ctReturnsAllowed:module==='billing'?ctBillingAllowed:false;
