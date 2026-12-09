@@ -250,7 +250,7 @@ body.focus-count .skuKeyboardTools{min-width:0}
 @keyframes voicePulse{50%{filter:brightness(1.25)}}
 @media(prefers-reduced-motion:reduce){.countVoiceToggle.listening{animation:none}}
 @media(max-width:700px){body.focus-count .voiceTools{gap:5px}body.focus-count .countVoiceToggle{min-height:34px;font-size:12px}body.focus-count .countVoiceStatus{font-size:10px;flex-basis:100%}body.focus-count.keyboard-open .countVoiceStatus{display:none}}
-</style></head><body>
+</style><link rel="stylesheet" href="../ct-acceso-tactil.css?v=1"></head><body>
 <header><div><h1>📒 Módulo Inventario</h1><small>CD Girardota · Control por SKU</small></div><a href="../index.html">← Control de Transportes</a></header>
 <main><section class="card login" id="loginPanel"><div class="emoji">📒🔢</div><h2>Acceso a Inventario</h2><p>Ingresa con tu PIN de Control de Transportes. El contenido se consulta y guarda en Supabase únicamente con permiso.</p><form id="inventoryLogin"><label for="pin">PIN personal</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]{1,8}" required><button id="enter" type="submit">🔓 Ingresar</button><p id="loginError" class="error" role="alert"></p></form></section>
 <section id="inventoryPanel" class="hidden"><div id="focusHead" class="focusHead" aria-label="Modo conteo rápido"><div class="focusHeadTop"><div><div class="focusTitle">📒 Conteo rápido</div><small>Inventario · CD Girardota</small></div><button type="button" id="focusExit" class="secondary focusExit">Ver tablero completo</button></div><nav id="focusTabs" class="focusTabs" aria-label="Seleccionar tipo de conteo"></nav></div><div class="toolbar"><span class="caption">📋 Seguimiento de inventario por operación</span><div class="actions"><button class="secondary" id="toggleVisibility" type="button">👁 Mostrar/ocultar pestañas</button><button class="secondary" id="collapseTabs" type="button">▴ Ocultar barra</button><button class="focusModeBtn" id="focusEnter" type="button">📱 Modo conteo</button><button class="outline" id="refresh" type="button">↻ Actualizar</button><button class="secondary" id="renewInventoryLogin" type="button">🔐 Revalidar acceso</button><button class="danger" id="exit" type="button">Salir</button></div></div>
@@ -941,4 +941,4 @@ $('exit').addEventListener('click',()=>{stopCountSync();pin='';window.ctNavigati
 // Se requiere PIN explícito al abrir Inventario para evitar reutilizar otro usuario en caché.
 window.ctNavigationSession?.clear?.();
 })();
-</script></body></html>
+</script><script src="../ct-acceso-tactil.js?v=1" defer></script></body></html>
