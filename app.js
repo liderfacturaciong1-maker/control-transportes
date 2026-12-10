@@ -748,6 +748,7 @@ if(categoryResult.error){
 }
 await loadOnlineTrips();
 const extra=await sb.rpc("list_transport_vehicle_fields");if(!extra.error){const fields=new Map((extra.data||[]).map(x=>[String(x.id),x]));records=records.map(r=>({...r,...(fields.get(String(r.id))||{})}))}window.syncCargoRecords = records;
+(window.ctSmartStamps ||= {}).cargo=Date.now();
 window.dispatchEvent(new CustomEvent('cargo-records-updated',{detail:{count:records.length}}));
 render();renderSmartSearch();if(permissions.is_admin)loadHistory()}
 window.refreshSmartSearch=()=>renderSmartSearch();function renderSmartSearch(){
@@ -1427,7 +1428,7 @@ checkinRecords=[...(data||[]),...onlineLoaded];
 const archived=await sb.rpc('ct_checkin_closed_list_secure',{p_pin:loginPin});
 if(!archived.error)checkinClosedArchive=new Set((archived.data||[]).map(x=>String(x.trip_key)));
 try{const unloaded=await sb.rpc('ct_checkin_unloaded_list_secure',{p_pin:loginPin});if(unloaded.error){ctUnloadedReady=false;console.warn('[Descargados] Instala el archivo SQL:',unloaded.error.message);}else{ctUnloadedMap=new Map((unloaded.data||[]).map(r=>[r.trip_key,r]));ctUnloadedReady=true;}}catch(e){ctUnloadedReady=false;console.warn('[Descargados]',e);}
-renderCheckin()}
+(window.ctSmartStamps ||= {}).checkin=Date.now();renderCheckin();window.dispatchEvent(new Event('ct-smart-checkin'))}
 function ctPendingUnloadRows(){return ctCheckinPartitions().pending;}
 function ctRenderUnloadedPanel(allRows){
  // El mismo filtro aplicado en Pendientes se utiliza para los tres indicadores.
