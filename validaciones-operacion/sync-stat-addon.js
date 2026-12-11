@@ -14,8 +14,8 @@ let gateRows=read(LS_GATE_RAW,[]);
 let statRows=read(LS_STAT_ROWS,[]);
 let observerReady=false;
 
-function canUpload(){const excel=$('excel');return !!excel && !excel.disabled;}
-function canDelete(){const clear=$('clear');return !!clear && !clear.hidden && !clear.disabled;}
+function canUpload(){const excel=$('excel');return !$('workspace')?.hidden && !!excel && !excel.disabled;}
+function canDelete(){const clear=$('clear');return !$('workspace')?.hidden && !!clear && !clear.hidden && !clear.disabled;}
 function setMsg(id,msg,bad=false){const el=$(id);if(!el)return;el.textContent=msg;el.classList.toggle('ctError',!!bad);}
 function syncRightsUI(){
   if($('ctStatRights')) $('ctStatRights').textContent=canUpload()?'Cargue autorizado':'Solo consulta del archivo STAT';
@@ -60,7 +60,7 @@ function parseStatMatrix(a){
   for(const r of a.slice(1)){
     const raw=String(r[1]??'').trim();
     const transporte=clean(raw.replace(/^S/i,''));
-    if(!transporte) continue;
+    if(!/^S\d{10}$/i.test(raw)) continue;
     const d=normalize(r[3]).replace(/[^A-Z]/g,'').slice(0,1);
     const e=normalize(r[4]).replace(/[^A-Z]/g,'').slice(0,1);
     const f=normalize(r[5]).replace(/[^A-Z]/g,'').slice(0,1);
@@ -74,19 +74,7 @@ async function parseStatFile(file){
   const a=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
   return parseStatMatrix(a);
 }
-function invoiceRows(){
-  const all=[];
-  [['readyRows',false],['restrictedRows',false],['deliveredRows',true]].forEach(([id,delivered])=>{
-    const body=$(id); if(!body) return;
-    [...body.querySelectorAll('tr')].forEach(tr=>{
-      const tds=[...tr.children].map(td=>td.textContent.replace(/\s+/g,' ').trim());
-      if(!tds.length||/^sin /i.test(tds.join(' '))) return;
-      const item={transporte:tds[0]||'',viaje:tds[1]||'',placa:tds[2]||'',entregada:delivered};
-      if(item.transporte) all.push(item);
-    });
-  });
-  return all;
-}
+function invoiceRows(){return window.ctInvoiceScanApi?.snapshot()?.rows||[];}
 function computePending(){
   const gateMap=Object.fromEntries((gateRows||[]).map(r=>[clean(r.transporte),r]));
   const statMap=Object.fromEntries((statRows||[]).map(r=>[clean(r.transporte),r]));
@@ -97,7 +85,7 @@ function computePending(){
     const g=gateMap[k];
     if(!g || String(g.g).trim()!=='5') return [];
     const s=statMap[k];
-    if(s && s.ok) return [];
+    if(!s || s.ok) return [];
     const row=uniq.get(k)||{};
     const reason=!s?'Sin coincidencia en STAT':`Secuencia ${(s.d||'—')}-${(s.e||'—')}-${(s.f||'—')} distinta de S-S-U`;
     return [{transporte:k,viaje:row.viaje||'',placa:row.placa||s?.placa||'',hora:g.hora||'',g:String(g.g||''),razon:reason}];
@@ -143,17 +131,10 @@ function bindEvents(){
     setTimeout(()=>{const t=( $('ctGateFeedback')?.textContent||'' )+' '+( $('ctGateStatus')?.textContent||'' ); if(/Reporte eliminado|SIN ARCHIVO SAP GUARDADO/i.test(t)){del(LS_GATE_RAW);del(LS_GATE_META);gateRows=[];renderPending($('ctPendingSyncSelect')?.value||'');}},1200);
   });
 }
-function observeTables(){
-  if(observerReady) return; observerReady=true;
-  ['readyRows','restrictedRows','deliveredRows','workspace','clear','excel'].forEach(id=>{
-    const el=$(id); if(!el) return;
-    new MutationObserver(()=>{syncRightsUI(); syncGateFromStorage();}).observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','disabled','style']});
-  });
-}
 function init(){
-  syncRightsUI(); refreshStatStatus(); renderPending(); bindEvents(); observeTables();
-  window.addEventListener('storage',e=>{if([LS_GATE_RAW,LS_STAT_ROWS,LS_GATE_META,LS_STAT_META].includes(e.key)) {syncGateFromStorage(); syncStatFromStorage();}});
-  setInterval(()=>{syncRightsUI(); syncGateFromStorage();},4000);
+  syncRightsUI(); refreshStatStatus(); renderPending(); bindEvents();
+  window.addEventListener('ct-validation-rendered',()=>{syncRightsUI();syncGateFromStorage();});
+  window.addEventListener('storage',e=>{if([LS_GATE_RAW,LS_STAT_ROWS,LS_GATE_META,LS_STAT_META].includes(e.key)){syncGateFromStorage();syncStatFromStorage();}});
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
