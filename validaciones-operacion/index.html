@@ -56,7 +56,9 @@
 @media(min-width:761px) and (max-width:1020px){.ctInvoiceCounter{padding:12px 10px;gap:8px}.ctInvoiceCounterIcon{width:35px;height:45px}.ctInvoiceCounterTitle{font-size:11px}}
 
 .ctGateOk{color:#167447;font-weight:800}.ctGateNo{color:#a82a30;font-weight:800}.ctGateRealizar{background:#ffe1e1;color:#a31920;padding:5px;border-radius:6px;font-weight:900}.ctInvoiceTwoColumns .card{margin:0;min-width:0}.ctInvoiceColumn .table-scroll{overflow-x:auto}.ctInvoiceColumn table{min-width:600px!important}.ctDeliveredToggle.active .ctFilteredCount{color:white}.ctIconBubble{background:transparent}
-.ctGateRealizar{display:inline-block;background:#ffe1e1;color:#a31920;animation:ctGatePulse 1.4s ease-in-out infinite}@keyframes ctGatePulse{0%,100%{background:#ffe1e1;color:#a31920}50%{background:#a31920;color:white}}@media(prefers-reduced-motion:reduce){.ctGateRealizar{animation:none}}</style></head><body><header><div><small>CONTROL OPERACIÓN · CD GIRARDOTA</small><h1>✅ Validaciones Operación</h1></div><a href="../index.html">← Volver al inicio</a></header>
+.ctGateRealizar{display:inline-block;background:#ffe1e1;color:#a31920;animation:ctGatePulse 1.4s ease-in-out infinite}@keyframes ctGatePulse{0%,100%{background:#ffe1e1;color:#a31920}50%{background:#a31920;color:white}}@media(prefers-reduced-motion:reduce){.ctGateRealizar{animation:none}}
+.ctTruckNav{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px;align-items:center}.ctTruckTab{display:flex;align-items:center;gap:8px;background:#eaf3f8;color:#174563;border:1px solid #bfd4df;padding:8px 12px;min-height:47px;font-size:12px}.ctTruckTab[aria-expanded=true]{background:#196989;color:white}.ctTruckTab svg{width:38px;height:25px;flex:none}.ctTruckCollapsed{display:none!important}.ctTruckTab:focus-visible{outline:3px solid #fcd039;outline-offset:2px}#ctGateFeedback{color:#196989;font-weight:700}#ctGateFeedback.ctError{color:#a31920}#ctGateRights{font-size:12px;color:#647787}
+</style></head><body><header><div><small>CONTROL OPERACIÓN · CD GIRARDOTA</small><h1>✅ Validaciones Operación</h1></div><a href="../index.html">← Volver al inicio</a></header>
 <main class="wrap"><section class="card" id="loginCard"><h2>Ingreso al módulo</h2><p>Acceso exclusivo para usuarios autorizados. Los permisos se comprueban en Supabase.</p><div class="actions"><input type="password" inputmode="numeric" id="pin" autocomplete="off" placeholder="PIN personal" maxlength="8"><button id="connect" type="button">Ingresar</button><span id="authState"></span></div><p id="message" role="status"></p></section>
 <div id="workspace" hidden>
 <section class="card"><h2>Facturas para entrega</h2><div class="actions"><label id="fileLabel">Cargar archivo Excel <input id="excel" type="file" accept=".xlsx,.xls"></label><button id="reload" class="secondary">↻ Actualizar</button><button id="ctValidationRefreshV629" class="secondary">Actualizar listado</button><button id="complete" type="button">Marcar recibidas</button><button id="clear" type="button" class="secondary">Retirar referencia del archivo</button><button id="purgeAll" type="button" class="danger" hidden>Eliminar todos los registros</button></div><p id="meta">Información sincronizada con Supabase.</p><div class="grid"><div class="metric">Pendientes <b id="readyCount">0</b></div><div class="metric">Restringidas <b id="restrictedCount">0</b></div><div class="metric">Entregadas <b id="deliveredCount">0</b></div></div></section>
@@ -78,64 +80,26 @@
   <div class="ctInvoiceCounter ctInvoiceCounterMissing"><span class="ctInvoiceCounterIcon" aria-hidden="true">▤</span><div><div class="ctInvoiceCounterTitle">FACTURAS SIN RECIBIR</div><strong id="ctKpiMissingInvoices">0</strong><small>Pendientes de escanear o registrar</small></div></div>
 </section>
 <section class="card ctInvoiceFilters" aria-label="Filtros de facturas"><div class="ctFiltersTitle"><h2>Consultar facturas</h2><span id="ctInvoiceFilterSummary" aria-live="polite">Filtrar registros por transporte o placa</span></div><div class="formrow"><label for="ctInvoiceFilterTransport">Transporte <input id="ctInvoiceFilterTransport" type="search" placeholder="Buscar transporte" autocomplete="off"></label><label for="ctInvoiceFilterPlate">Placa <input id="ctInvoiceFilterPlate" type="search" placeholder="Buscar placa" autocomplete="off" autocapitalize="characters"></label><button type="button" id="ctInvoiceClearFilters" class="secondary">Limpiar filtros</button></div></section>
-<section class="card" aria-label="Cargar archivo Salidas Portería"><h2>Salidas portería · Archivo SAP (R3)</h2><div class="actions"><label id="ctGateLabel" hidden class="btn">Cargar archivo Salidas Portería <input id="ctGateFile" type="file" accept=".xls,.xlsx,.txt,.tsv" hidden disabled></label><span id="ctGateStatus" role="status">Sin consulta de salidas.</span></div></section><div class="ctInvoiceTopBar"><div class="ctFiltersTitle"><h2 style="margin:0">Panel de facturas</h2><span>Vista principal con pendientes y restringidas. Las entregadas quedan en una pestaña superior para liberar espacio.</span></div><button type="button" id="ctDeliveredToggle" class="ctDeliveredToggle" aria-expanded="false"><span class="ctIconBubble">✓</span><span>Facturas entregadas</span><span class="ctFilteredCount" id="ctDeliveredTopCount">0 / 0</span></button></div><div class="ctInvoiceTwoColumns"><section class="card ctInvoiceColumn"><h2>Facturas pendientes <span class="ctFilteredCount" id="ctReadyFilteredCount"></span></h2><div class="table-scroll"><table><thead><tr><th>Transporte</th><th>Viaje</th><th>Placa</th><th>Recibido</th><th>Entregar</th><th>Llaves</th><th>Placa física</th><th>Salida portería</th><th>Novedad</th></tr></thead><tbody id="readyRows"></tbody></table></div></section>
+<section class="card" id="ctGatePanel" aria-label="Cargar archivo Salidas Portería"><h2>Salidas portería · Archivo SAP (R4)</h2><div class="actions"><button type="button" id="ctGateLabel" disabled>Cargar archivo Salidas Portería</button><input id="ctGateFile" type="file" accept=".xls,.xlsx,.txt,.tsv" hidden disabled><button type="button" id="ctGateDelete" class="danger" hidden>Eliminar reporte SAP</button><span id="ctGateRights" role="status"></span><span id="ctGateFeedback" role="status"></span><span id="ctGateStatus" role="status">Sin consulta de salidas.</span></div></section><div class="ctInvoiceTopBar"><div class="ctFiltersTitle"><h2 style="margin:0">Panel de facturas</h2><span>Vista principal con pendientes y restringidas. Las entregadas quedan en una pestaña superior para liberar espacio.</span></div><button type="button" id="ctDeliveredToggle" class="ctDeliveredToggle" aria-expanded="false"><span class="ctIconBubble">✓</span><span>Facturas entregadas</span><span class="ctFilteredCount" id="ctDeliveredTopCount">0 / 0</span></button></div><div class="ctInvoiceTwoColumns"><section class="card ctInvoiceColumn"><h2>Facturas pendientes <span class="ctFilteredCount" id="ctReadyFilteredCount"></span></h2><div class="table-scroll"><table><thead><tr><th>Transporte</th><th>Viaje</th><th>Placa</th><th>Recibido</th><th>Entregar</th><th>Llaves</th><th>Placa física</th><th>Salida portería</th><th>Novedad</th></tr></thead><tbody id="readyRows"></tbody></table></div></section>
 <section class="card ctInvoiceColumn"><h2>Facturas restringidas <span class="ctFilteredCount" id="ctRestrictedFilteredCount"></span></h2><div class="table-scroll"><table><thead><tr><th>Transporte</th><th>Viaje</th><th>Placa</th><th>Estado llaves</th><th>Placa física</th><th>Salida portería</th><th>Novedad</th></tr></thead><tbody id="restrictedRows"></tbody></table></div></section></div>
 <section class="card ctInvoiceColumn ctDeliveredPanel" id="ctDeliveredSection" hidden><h2>Facturas entregadas <span class="ctFilteredCount" id="ctDeliveredFilteredCount"></span></h2><div class="table-scroll"><table><thead><tr><th>Transporte</th><th>Viaje</th><th>Placa</th><th>Entregada</th><th>Llaves</th><th>Placa física</th><th>Salida portería</th><th>Novedad</th></tr></thead><tbody id="deliveredRows"></tbody></table></div></section>
 </div>
 <div id="ctKeysManageModal"<div id="ctKeysManageModal" class="modal" hidden><div><h2>Personas que reciben llaves</h2><p>Agrega o quita nombres del desplegable «Recibe». Los cambios se guardan para los usuarios autorizados.</p><div class="formrow"><input id="ctKeysNewReceiver" placeholder="Nuevo responsable"><button id="ctKeysAddReceiver">+ Agregar nombre</button><button id="ctKeysCloseReceivers" class="secondary">Cerrar</button></div><p id="ctKeysManageMsg"></p><div id="ctKeysReceiverList"></div></div></div>
 <div id="ctKeysSummaryModal" class="modal" hidden><div><h2>Historial de llaves</h2><div class="formrow"><select id="ctKeysHistoryFilter"><option value="all">Todas</option><option value="LLAVE RECIBIDA">Recibidas</option><option value="LLAVE PRESTADA">Prestadas</option><option value="LLAVE ENTREGADA">Entregadas</option></select><input id="ctKeysHistorySearch" placeholder="Buscar placa/persona"><button id="ctKeysSummaryRefresh">Actualizar</button><button id="ctKeysSummaryDelete" class="danger">Borrar historial</button><button id="ctKeysSummaryClose" class="secondary">Cerrar</button></div><p>Total: <b id="ctKeysSummaryCount">0</b></p><div class="table-scroll"><table><tbody id="ctKeysSummaryRows"></tbody></table></div></div></div>
 <dialog id="ctInvoiceScanConfirm"><h2 id="ctInvoiceScanConfirmTitle"></h2><p id="ctInvoiceScanConfirmText"></p><div class="actions"><button id="ctInvoiceScanCancel" class="secondary">Cancelar</button><button id="ctInvoiceScanAccept">Confirmar entrega</button></div></dialog>
-</main><script src="./facturas-entrega-v603.js?v=20261211-salidas-cruce-3"></script><script src="./control-llaves-validaciones-v620.js?v=20261202"></script><script src="./entrega-facturas-escaner-v633.js?v=20261202-recibo-obligatorio-637"></script>
+</main><script src="./facturas-entrega-v603.js?v=20261211-salidas-cruce-4"></script><script src="./control-llaves-validaciones-v620.js?v=20261202"></script><script src="./entrega-facturas-escaner-v633.js?v=20261202-recibo-obligatorio-637"></script>
 <script src="./recepcion-facturas-escaner-v635.js?v=20261202-recibidas-archivo-corregido-638" onerror="document.getElementById('ctReceiveFeedback').textContent='ERROR: No se cargó el lector de facturas recibidas (recepcion-facturas-escaner-v635.js). Verifica el nombre y la extensión .js del archivo publicado.';document.getElementById('ctReceiveFeedback').style.color='#aa2626';"></script>
 <script>document.addEventListener('DOMContentLoaded',()=>{const p=window.ctNavigationSession?.get?.();if(p&&/^\d{1,8}$/.test(p)){document.getElementById('pin').value=p;document.getElementById('connect').click();}document.getElementById('pin').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('connect').click()})});</script>
 <script>
 // Controles visuales: nunca eliminan datos ni cambian permisos de Supabase.
 document.addEventListener('DOMContentLoaded', () => {
-  const sections = [
-    {selector:'#loginCard', label:'Ingreso al módulo'},
-    {selector:'#workspace > section.card:first-child', label:'Facturas para entrega'},
-    {selector:'#ctInvoiceScanner', label:'Escanear factura para entrega'},
-    {selector:'#ctValidKeysPanel', label:'Control de llaves'},
-    {selector:'#ctInvoiceReceiveScanner', label:'Escanear facturas recibidas'}
-  ];
-  sections.forEach(({selector,label}) => {
-    const section = document.querySelector(selector);
-    if(!section || section.dataset.ctFoldReady === '1') return;
-    const heading = section.querySelector(':scope > h2') || section.querySelector(':scope > .actions > h2');
-    if(!heading) return;
-    let bar = null;
-    if(heading.parentElement === section) {
-      bar = document.createElement('div');
-      bar.className = 'ctFoldHeader';
-      section.insertBefore(bar, heading);
-      bar.appendChild(heading);
-    } else {
-      bar = heading.parentElement;
-      bar.classList.add('ctFoldHeader');
-    }
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'secondary ctFoldButton';
-    button.setAttribute('aria-label', 'Ocultar '+label);
-    button.setAttribute('aria-expanded', 'true');
-    const setCollapsed = (collapsed) => {
-      section.classList.toggle('ctFolded', collapsed);
-      button.textContent = collapsed ? 'Mostrar ▼' : 'Ocultar ▲';
-      button.setAttribute('aria-expanded', String(!collapsed));
-      button.setAttribute('aria-label', (collapsed?'Mostrar ':'Ocultar ')+label);
-      // Apagar las cámaras si se oculta la sección de escaneo.
-      if(collapsed && section.id === 'ctInvoiceScanner') {
-        const panel = document.getElementById('ctInvoiceScanCameraPanel');
-        if(panel && !panel.hidden) document.getElementById('ctInvoiceScanStop')?.click();
-      }
-      if(collapsed && section.id === 'ctInvoiceReceiveScanner') {
-        const panel = document.getElementById('ctReceiveCameraPanel');
-        if(panel && !panel.hidden) document.getElementById('ctReceiveStop')?.click();
-      }
-    };
-    button.addEventListener('click', () => setCollapsed(!section.classList.contains('ctFolded')));
-    bar.appendChild(button);
-    section.dataset.ctFoldReady = '1';
+  const sections=[['#loginCard','Ingreso','#196989'],['#workspace > section.card:first-child','Facturas para entrega','#196989'],['#ctInvoiceScanner','Escanear entrega','#18835a'],['#ctValidKeysPanel','Control de llaves','#d19a13'],['#ctInvoiceReceiveScanner','Escanear recibidas','#147bb5'],['#ctGatePanel','Salidas SAP','#8255bd']];
+  const nav=document.createElement('nav');nav.className='ctTruckNav';nav.setAttribute('aria-label','Secciones de validaciones');document.querySelector('main').prepend(nav);
+  const workspace=document.getElementById('workspace');
+  sections.forEach(([selector,label,color],i)=>{const section=document.querySelector(selector);if(!section)return; if(!section.id)section.id='ctTruckPanel'+i;
+    const b=document.createElement('button');b.type='button';b.className='ctTruckTab';b.setAttribute('aria-controls',section.id);b.innerHTML=`<svg viewBox="0 0 48 30" aria-hidden="true"><rect x="1" y="3" width="29" height="19" rx="3" fill="${color}" stroke="currentColor"/><path d="M30 9h10l6 8v5H30z" fill="#fcd039" stroke="currentColor"/><circle cx="10" cy="24" r="4" fill="#232f3d" stroke="white"/><circle cx="37" cy="24" r="4" fill="#232f3d" stroke="white"/></svg><span></span>`;b.querySelector('span').textContent=label;nav.append(b);
+    function set(open){section.classList.toggle('ctTruckCollapsed',!open);b.setAttribute('aria-expanded',String(open));if(!open&&section.id==='ctInvoiceScanner'&&!document.getElementById('ctInvoiceScanCameraPanel')?.hidden)document.getElementById('ctInvoiceScanStop')?.click();if(!open&&section.id==='ctInvoiceReceiveScanner'&&!document.getElementById('ctReceiveCameraPanel')?.hidden)document.getElementById('ctReceiveStop')?.click();}
+    set(i===0);b.onclick=()=>set(section.classList.contains('ctTruckCollapsed'));const visibility=()=>{b.hidden=i!==0&&(workspace.hidden||section.hidden);};visibility();new MutationObserver(visibility).observe(workspace,{attributes:true,attributeFilter:['hidden']});if(i!==0)new MutationObserver(visibility).observe(section,{attributes:true,attributeFilter:['hidden']});
   });
   const deliveredToggle=document.getElementById('ctDeliveredToggle');
   const deliveredSection=document.getElementById('ctDeliveredSection');
