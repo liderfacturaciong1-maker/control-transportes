@@ -1252,6 +1252,8 @@ function ctLiveEditing(){
 function ctLiveStatus(label,ok=true){const el=$('connection');if(el)el.textContent=(ok?'● ':'◌ ')+label;}
 async function ctLiveUpdate(force=false){
  if(!sb||!loginPin||document.hidden||ctLiveBusy)return;
+ // El centro multiventana no necesita repintar las tablas antiguas ocultas.
+ if(window.parent===window&&document.body.classList.contains("ctm-active")&&!document.body.classList.contains("ctm-classic"))return;
  if(!force&&ctLiveEditing()){ctLiveQueued=true;return;}
  ctLiveBusy=true;ctLiveQueued=false;
  try{
