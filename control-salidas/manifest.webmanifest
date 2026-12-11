@@ -1,0 +1,25 @@
+{
+  "id": "/control-salidas/",
+  "name": "Control Salidas · CD Girardota",
+  "short_name": "Control Salidas",
+  "lang": "es-CO",
+  "start_url": "/control-salidas/",
+  "scope": "/control-salidas/",
+  "display": "standalone",
+  "background_color": "#101e30",
+  "theme_color": "#101e30",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
