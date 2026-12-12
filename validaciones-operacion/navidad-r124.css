@@ -9,3 +9,34 @@ html{color-scheme:dark;background:#101e30;color:#e6eef5}body{background:#101e30;
 @keyframes ctSleighFloat{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-8px)}}
 @media(max-width:600px){#ctHoliday .holiday-furia{width:96vw;bottom:12%;max-height:62vh}}
 @media(prefers-reduced-motion:reduce){.ctHome #ctHoliday .holiday-furia{animation:none}}
+/* R12.4.2: tabs vehiculares y corrección específica de escáner. */
+#ctInvoiceReceiveScanner{background:#10283b!important;color:#eaf3fa;border:1px solid #38a9c7;box-shadow:0 0 16px #38a9c72b}
+#ctInvoiceReceiveScanner h2,#ctInvoiceReceiveScanner label{color:#f0f6fc}
+#ctInvoiceReceiveScanner p{color:#c6d9e8}
+#ctInvoiceReceiveScanner .ctReceiveLabel{background:#203d53;color:#b7eaf5;border:1px solid #39768c}
+#ctReceiveScanCount{color:#8cd6f5}
+#ctReceiveCameraPanel,#ctInvoiceScanCameraPanel{background:#142b40;border-color:#36566d}
+#ctInvoiceReceiveScanner input{background:#0d2032;color:#fff;border:1px solid #59748a;min-height:43px}
+#ctInvoiceReceiveScanner input::placeholder{color:#a7bdcd;opacity:1}
+#ctInvoiceReceiveScanner .formrow{align-items:flex-end;gap:10px}
+#ctInvoiceReceiveScanner .formrow button{min-height:43px}
+#ctReceiveProcess{background:#08724d;color:#fff}#ctReceiveCamera{background:#a9520d;color:#fff}#ctReceiveClear{background:#30546e;color:#fff}
+.ctTruckNav{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;align-items:center}
+.ctTruckNav .ctTruckTab{position:relative;display:block;background:transparent!important;border:0;padding:0;min-height:0;aspect-ratio:220/76;width:100%;box-shadow:none;isolation:isolate;overflow:visible}
+.ctTruckNav .ctTruckTab[hidden]{display:none!important}
+.ctTruckNav .ctTruckTab svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 3px #0009);overflow:visible}
+.ctTruckNav .ctTruckTab span{position:absolute;left:32%;right:10%;top:15%;height:52%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(10px,0.95vw,14px);font-weight:750;line-height:1.05;text-shadow:0 1px 3px #000;color:#fff;overflow-wrap:normal;pointer-events:none}
+.ctTruckNav .ctTruckTab[aria-expanded=true]{outline:none;filter:drop-shadow(0 0 5px #fcd039) drop-shadow(0 0 2px #fcd039)}
+.ctTruckNav .ctTruckTab:focus-visible{outline:2px solid #fcd039;outline-offset:3px}
+.ctTruckNav .ctTruckTab:hover{transform:translateY(-2px)}
+.truck-wheel{transform-box:view-box;animation:ctWheelRoll .8s linear infinite}.truck-speed{animation:ctSpeedPulse .9s ease-in-out infinite alternate}.truck-body{animation:ctTruckBounce 1.1s ease-in-out infinite alternate}
+@keyframes ctWheelRoll{to{transform:rotate(360deg)}}@keyframes ctSpeedPulse{from{opacity:.15}to{opacity:.85}}@keyframes ctTruckBounce{to{transform:translateY(-1px)}}
+/* Full viewport approved artwork, animated as a whole to avoid an expensive video. */
+#ctHoliday{background:#101e30;inset:0;overflow:hidden}
+#ctHoliday .holiday-furia{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center;mask-image:none;-webkit-mask-image:none;transform:none;opacity:1}
+.ctHome #ctHoliday .holiday-furia{animation:ctFullSleigh 12s ease-in-out infinite alternate}
+#ctHoliday .holiday-tree{z-index:1}#ctHoliday .holiday-snow{z-index:2}
+@keyframes ctFullSleigh{0%{transform:scale(1.04) translateX(-1.5%)}100%{transform:scale(1.12) translateX(1.5%) translateY(-.5%)}}
+.ctHome header{background:#10283be8}.ctHome .ctTruckNav{background:#10283bb8;padding:8px;border-radius:10px}
+@media(max-width:600px){.ctTruckNav{grid-template-columns:repeat(2,minmax(0,1fr))}.ctTruckNav .ctTruckTab span{font-size:12px}#ctHoliday .holiday-furia{object-fit:cover;object-position:center}#ctInvoiceReceiveScanner .formrow button{width:100%}}
+@media(prefers-reduced-motion:reduce){.truck-wheel,.truck-speed,.truck-body,.ctHome #ctHoliday .holiday-furia{animation:none!important}}
