@@ -40,3 +40,5 @@ html{color-scheme:dark;background:#101e30;color:#e6eef5}body{background:#101e30;
 .ctHome header{background:#10283be8}.ctHome .ctTruckNav{background:#10283bb8;padding:8px;border-radius:10px}
 @media(max-width:600px){.ctTruckNav{grid-template-columns:repeat(2,minmax(0,1fr))}.ctTruckNav .ctTruckTab span{font-size:12px}#ctHoliday .holiday-furia{object-fit:cover;object-position:center}#ctInvoiceReceiveScanner .formrow button{width:100%}}
 @media(prefers-reduced-motion:reduce){.truck-wheel,.truck-speed,.truck-body,.ctHome #ctHoliday .holiday-furia{animation:none!important}}
+
+#r125Board td,#r125Bd td,#r125Board th,#r125Bd th{text-align:center} #r125Board input{width:100%;min-width:90px} #r125Board tr.r125Used td{background:#91d5f9!important;color:#10283b!important} #r125Board tr.r125Used input{color:#10283b!important;background:#c5eaff!important} #r125Board tr.r125Used button{color:#10283b!important;background:#b6e4ff!important}
