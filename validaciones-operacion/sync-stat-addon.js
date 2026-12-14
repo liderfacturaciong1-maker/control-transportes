@@ -27,34 +27,6 @@ function statStatus(){const meta=read(LS_STAT_META,{});const n=Array.isArray(sta
 function gateStatusLocal(){const meta=read(LS_GATE_META,{});return meta?.fileName||''}
 function refreshStatStatus(){if($('ctStatStatus')) $('ctStatStatus').textContent=statStatus();}
 
-function parseGateMatrix(a){
-  const head=a.findIndex(r=>normalize(r[1])==='TRANSPORTE'&&normalize(r[11])==='HORA SAL');
-  if(head<0) throw Error('No se encontró Transporte en B y Hora Sal en L');
-  const map=new Map();
-  for(const r of a.slice(head+1)){
-    const transporte=String(r[1]??'').trim();
-    if(!/^\d{10}$/.test(transporte)) continue;
-    let h=r[11];
-    if(typeof h==='number'&&Number.isFinite(h)&&h>=0&&h<1){const sec=Math.round(h*86400);h=[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(x=>String(x).padStart(2,'0')).join(':');}
-    h=String(h??'').trim().padStart(8,'0');
-    const g=String(r[9]??'').trim();
-    map.set(transporte,{transporte,hora:h,g});
-  }
-  if(!map.size) throw Error('No hay transportes válidos en Salidas.');
-  return [...map.values()];
-}
-async function parseGateFile(file){
-  const buf=await file.arrayBuffer();
-  const b=new Uint8Array(buf);
-  let a;
-  if((b[0]===255&&b[1]===254)||(b[0]===254&&b[1]===255)){
-    a=new TextDecoder(b[0]===255?'utf-16le':'utf-16be').decode(buf).split(/\r?\n/).map(l=>l.split('\t'));
-  }else{
-    const wb=XLSX.read(buf,{type:'array'});
-    a=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
-  }
-  return parseGateMatrix(a);
-}
 function parseStatMatrix(a){
   const rows=[];
   for(const r of a.slice(1)){
@@ -123,14 +95,13 @@ function bindEvents(){
   $('ctPendingSyncClose')?.addEventListener('click',()=>{if($('ctPendingSyncPopup')) $('ctPendingSyncPopup').hidden=true;});
   $('ctPendingSyncSelect')?.addEventListener('change',e=>renderPending(e.target.value));
   document.addEventListener('click',e=>{const box=$('ctPendingSyncPopup'),btn=$('ctPendingSyncToggle'); if(!box||box.hidden) return; if(box.contains(e.target)||btn?.contains(e.target)) return; box.hidden=true;});
-  $('ctGateFile')?.addEventListener('change',async e=>{
-    const file=e.target.files?.[0]; if(!file) return;
-    try{const parsed=await parseGateFile(file); gateRows=parsed; write(LS_GATE_RAW,gateRows); write(LS_GATE_META,{fileName:file.name,updatedAt:new Date().toISOString(),total:parsed.length}); renderPending($('ctPendingSyncSelect')?.value||'');}
-    catch(err){console.warn('No se pudo guardar la lectura local de Salidas:',err.message)}
-  },true);
-  $('ctGateDelete')?.addEventListener('click',()=>{
-    setTimeout(()=>{const t=( $('ctGateFeedback')?.textContent||'' )+' '+( $('ctGateStatus')?.textContent||'' ); if(/Reporte eliminado|SIN ARCHIVO SAP GUARDADO/i.test(t)){del(LS_GATE_RAW);del(LS_GATE_META);gateRows=[];renderPending($('ctPendingSyncSelect')?.value||'');}},1200);
+  window.addEventListener('ct-sap-import-confirmed',e=>{
+    const parsed=e.detail?.rows;if(!Array.isArray(parsed))return;
+    const map=new Map((read(LS_GATE_RAW,[])||[]).map(r=>[r.transporte,r]));
+    parsed.forEach(r=>map.set(r.transporte,r));gateRows=[...map.values()];
+    write(LS_GATE_RAW,gateRows);write(LS_GATE_META,{fileName:e.detail.fileName,updatedAt:new Date().toISOString(),total:gateRows.length});renderPending();
   });
+  window.addEventListener('ct-sap-delete-confirmed',()=>{del(LS_GATE_RAW);del(LS_GATE_META);gateRows=[];renderPending();});
 }
 function init(){
   syncRightsUI(); refreshStatStatus(); renderPending(); bindEvents();
