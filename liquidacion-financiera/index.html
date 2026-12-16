@@ -1087,21 +1087,21 @@ function vlRender(){
  vlFillTable('vlUnknownRows',groups.Unknown.map(cols));
 }
 async function vlLoad(){if(!pin||!finCan('lineas'))return;
- vlStatus('Consultando base compartida y pendientes…');
+ vlStatus('Consultando pendientes y SALIDAS SAP…');
  try{
-  // El servidor valida PIN, permiso financiero y solo entrega función de carga a administradores.
-  const [db,report]=await Promise.all([sb.rpc('ct_finance_placas_get',{p_pin:pin}),sb.rpc('ct_finance_lineas_r12621',{p_pin:pin})]);
-  if(db.error)throw db.error;if(report.error)throw report.error;
-  const book=db.data||{};vlBook=book;vlIsAdmin=book.is_admin===true;
-  $('vlAdmin').classList.toggle('hidden',!vlIsAdmin);$('vlDownload').classList.toggle('hidden',!vlIsAdmin);
-  const rawBd=Array.isArray(book.bd)?book.bd:[];
-  const hdr=rawBd[0]||[];const iPlate=hdr.findIndex(c=>String(c).trim().toLowerCase()==='tractor');const iType=hdr.findIndex(c=>String(c).trim().toLowerCase()==='tipo');
-  vlRows=iPlate<0||iType<0?[]:rawBd.slice(1).filter(r=>Array.isArray(r)&&r[iPlate]).map(r=>({placa:String(r[iPlate]).trim().toUpperCase(),tipo:String(r[iType]||'SIN TIPO').trim().toUpperCase()}));
-  const response=Array.isArray(report.data)?report.data[0]:report.data;
-  if(!Array.isArray(response?.rows))throw Error('Respuesta SAP inválida');vlPending=response.rows;
-  vlRender();vlWasLoaded=true;
-  vlStatus(`${book.filename||'Sin archivo de placas cargado'} · ${vlRows.length} filas en BD · ${vlPending.length} placas pendientes consultadas · ${response.sap_placas||0} registros SAP con placa.${response.sap_placas?'':' Vuelve a cargar SALIDAS en Validaciones Operación.'}`);
- }catch(e){vlPending=[];vlRender();vlStatus('No se pudo consultar Validación de Líneas: '+e.message,true)}
+ const [dbResult,reportResult]=await Promise.allSettled([sb.rpc('ct_finance_placas_get',{p_pin:pin}),sb.rpc('ct_finance_lineas_r12622',{p_pin:pin})]);
+ const db=dbResult.status==='fulfilled'?dbResult.value:{error:dbResult.reason};
+ const report=reportResult.status==='fulfilled'?reportResult.value:{error:reportResult.reason};
+ const book=Array.isArray(db.data)?db.data[0]||{}:db.data||{};vlBook=book;vlIsAdmin=!db.error&&book.is_admin===true;
+ $('vlAdmin').classList.toggle('hidden',!vlIsAdmin);$('vlDownload').classList.toggle('hidden',!vlIsAdmin);
+ const rawBd=Array.isArray(book.bd)?book.bd:[];const hdr=rawBd[0]||[];const iPlate=hdr.findIndex(c=>String(c).trim().toLowerCase()==='tractor');const iType=hdr.findIndex(c=>String(c).trim().toLowerCase()==='tipo');
+ vlRows=iPlate<0||iType<0?[]:rawBd.slice(1).filter(r=>Array.isArray(r)&&r[iPlate]).map(r=>({placa:String(r[iPlate]).trim().toUpperCase(),tipo:String(r[iType]||'SIN TIPO').trim().toUpperCase()}));
+ if(report.error)throw Error(report.error.message||String(report.error));
+ const response=Array.isArray(report.data)?report.data[0]:report.data;
+ if(!Array.isArray(response?.rows))throw Error('Respuesta SAP inválida');vlPending=response.rows;vlRender();vlWasLoaded=true;
+ const msg=`${vlPending.length} placas pendientes · ${response.sap_placas||0} registros SAP con placa · ${response.sap_con_g||0} con G válido · ${response.coincidencias||0} placas coincidentes.`;
+ vlStatus(msg+(!response.sap_placas?' Vuelve a cargar SALIDAS con R12.6.22.':!response.coincidencias?' No hay coincidencias de placas; revisa el archivo SALIDAS y la base Pendientes.':'')+(db.error?' BD de tipos no disponible; no afecta la clasificación.':''),!response.sap_placas||!response.coincidencias);
+ }catch(e){vlPending=[...new Map(records.filter(r=>vlNorm(r[4])).map(r=>[vlNorm(r[4]),{placa:vlNorm(r[4]),pendientes:0,g:'—',estado:'SIN CONFIRMAR'}])).values()];const counts=new Map();for(const r of records){const p=vlNorm(r[4]);if(!p)continue;if(!counts.has(p))counts.set(p,new Set());counts.get(p).add(String(r[1]??''));}for(const r of vlPending)r.pendientes=counts.get(r.placa)?.size||0;vlRender();vlStatus('No se pudo consultar SAP: '+e.message+'. Las placas pendientes se muestran como SIN CONFIRMAR; no se clasifican sin datos.',true)}
 }
 $('vlRefresh').onclick=()=>vlLoad();
 $('vlUpload').onclick=async()=>{
