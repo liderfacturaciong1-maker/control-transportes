@@ -8,3 +8,15 @@
 #cross-retorno table{width:100%;min-width:660px;table-layout:auto}#cross-retorno th,#cross-retorno td{text-align:center;vertical-align:middle;padding:10px 8px;white-space:nowrap}#return-print{display:none}@media print{body>*:not(#return-print){display:none!important}body{background:white!important;color:black!important}#return-print{display:block!important;color:black;background:white;padding:0}#return-print .tablewrap{overflow:visible!important;max-height:none!important}#return-print table{width:100%;min-width:0!important;border-collapse:collapse}#return-print th,#return-print td{color:black!important;background:white!important;border:1px solid #aaa;text-align:center;padding:6px;font-size:10pt;white-space:normal}#return-print thead{display:table-header-group}#return-print tr{break-inside:avoid}}
 
 #r125ReturnTabs button[aria-pressed=true]{outline:2px solid #fcd039}#cross-retorno td,#cross-retorno th{text-align:center}#cross-retorno table{width:100%}#r125ReturnTabs button[data-return-state=RETORNADO]{color:#4cc4b0}#r125ReturnTabs button[data-return-state=UTILIZADA]{color:#91d5f9}
+
+/* Retorno para Checkin: acciones consecutivas, persistentes y con foco visible. */
+.ct-return-actions{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.ct-return-actions button{min-width:100px;padding:8px 12px;font-size:12px;font-weight:800;border-radius:8px;letter-spacing:.02em;white-space:nowrap}
+.ct-return-actions .ct-return-button{color:#fff;background:#1262b4;border:1px solid #70b7ff}
+.ct-return-actions .ct-return-done:disabled{opacity:1;background:#164572;color:#c9e9ff;border-color:#649ed0;cursor:default}
+.ct-return-actions .ct-checkin-button{color:#fff;background:#a71e32;border:1px solid #ff7482}
+.ct-return-actions .ct-checkin-button:not(.ct-checkin-active):disabled{background:#492a36;color:#cdb6be;border-color:#87515c;opacity:.7}
+.ct-return-actions .ct-checkin-active:not(:disabled){animation:ct-checkin-pulse 1.4s ease-in-out infinite}
+.ct-return-actions button:focus-visible{outline:3px solid #fcd039;outline-offset:2px}
+@keyframes ct-checkin-pulse{0%,100%{background:#a71e32;box-shadow:0 0 0 0 #ff687755}50%{background:#d12c3d;box-shadow:0 0 0 5px #ff687744}}
+@media(prefers-reduced-motion:reduce){.ct-return-actions .ct-checkin-active:not(:disabled){animation:none;background:#d12c3d;box-shadow:0 0 0 2px #ff6877}}
