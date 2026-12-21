@@ -1,7 +1,7 @@
 (()=>{'use strict';const $=id=>document.getElementById(id), rpc=(action,data={})=>window.ctValidationKeysRpc('ct_r125_api',{p_action:action,p_data:data});const extra=(action,rows=[])=>window.ctValidationKeysRpc('ct_r1253_preventa_api',{p_action:action,p_rows:rows});const pendingRpc=()=>window.ctValidationKeysRpc('ct_r1262_pending',{});const tripNames=['Viajes 1','Viajes 1KA','Viajes 2','Viajes 2KA','Viajes 1HYM','Viajes 2HYM'];const tripIds=['r125V1','r125V1KA','r125V2','r125V2KA','r125V1HYM','r125V2HYM'];let pendingTrips=[],detailKind=null;let custodyRows=[],custodyOptionsKey='',custodyTableKey='',custodyUpdated='';let physical={},preventa=[],busySide=false;let rights={},busy=false,bdLoading=false,preventaLoading=false,boardRows=[],filters=['','','','','',''];const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};const button=(text,fn)=>{const b=el('button',text);b.type='button';b.onclick=fn;return b};const msg=t=>{for(const id of ['r125BoardMsg','r125BdMsg'])$(id).textContent=t};const active=id=>!$('workspace').hidden&&!$(id).classList.contains('ctTruckCollapsed');function table(root,headers,rows){const t=el('table'),head=el('thead'),hr=el('tr'),body=el('tbody');headers.forEach(h=>hr.append(el('th',h)));head.append(hr);for(const r of rows){const tr=el('tr');if(r.transport)tr.dataset.transport=r.transport;if(r.physical)tr.dataset.physical=r.physical;if(r.used)tr.className='r125Used';for(const v of r.cells){const td=el('td');if(v instanceof Node)td.append(v);else td.textContent=v??'';tr.append(td)}body.append(tr)}t.append(head,body);$(root).replaceChildren(t)}async function run(fn){if(busy)return;busy=true;try{await fn()}catch(e){msg(e.message)}finally{busy=false}}async function permissions(){rights=await rpc('rights');for(const [id,ok] of [['r125Board',rights.board_view||rights.admin],['r125Bd',rights.bd_view||rights.admin]]){const p=$(id);p.hidden=!ok;const b=document.querySelector(`[aria-controls="${id}"]`);if(b)b.hidden=!ok||$('workspace').hidden;} $('r125Perm').hidden=!rights.admin;$('r1263ClearDt').hidden=!(rights.board_view&&rights.board_clear_dt);const canUpload=!!(rights.bd_view&&rights.bd_upload);$('r125BdUploadButton').hidden=false;$('r125BdUploadButton').disabled=!canUpload||bdLoading;$('r125Upload').disabled=!canUpload||bdLoading;$('r125BdPermission').textContent=canUpload?'Permiso de cargue habilitado':'Sin permiso de cargue: el administrador debe habilitar Ver BD y Cargar BD';$('r125ToggleImport').hidden=!(rights.board_edit||rights.preventa_delete);if(!(rights.board_edit||rights.preventa_delete))$('r125ImportPanel').hidden=true;$('r125ImportButton').hidden=!rights.board_edit;$('r125DeletePreventa').hidden=!rights.preventa_delete;$('r125Delete').hidden=!rights.bd_delete;}
 // CAMBIOS DE PLACA Y VEHICULOS CON NOVEDAD: backend persistente, permisos de Brújula.
 const plateApi=(action,data={})=>window.ctValidationKeysRpc('ct_r1270_plate_api',{p_action:action,p_data:data});
-let plateEvents=[],vehicleIncidents=[],plateReady=false,plateTab='pending',plateLoading=false,plateAccessError='';
+let plateEvents=[],vehicleIncidents=[],plateReady=false,plateTab='pending',plateLoading=false,plateAccessError='',boardSnapshotStale=false;
 const physicalOf=r=>r.placa_fisica||r.placa||'';
 const simpleBase=v=>{let p=String(v??'').trim().toUpperCase().replace(/-\d+$/,'');if(/^CO[A-Z0-9]{6}$/.test(p))p=p.slice(2);return /^[A-Z0-9]{6}$/.test(p)?p:'';};
 const dateCO=v=>v?new Date(v).toLocaleString('es-CO',{timeZone:'America/Bogota'}):'';
@@ -19,6 +19,30 @@ function physicalCell(r,dt,trip){
  if(rights.board_edit&&!r.used&&r.transporte&&r.viaje&&simpleBase(r.placa_documento)){const change=button('Cambiar',()=>{if(dt.value!==r.transporte||trip.value!==r.viaje){msg('Guarda primero el transporte y viaje antes de cambiar la placa');return;}editPhysical(r);});change.className='r1270ChangeButton';change.disabled=!plateReady;change.title=plateReady?'Cambiar placa física':'Instala la actualización SQL de cambios de placa';wrap.append(change);}
  return wrap;
 }
+// A successful R12.7.2 response includes the same verified row used by list.
+function applyConfirmedPlateChange(original,replacement,result){
+ const row=result?.board_row,e=result?.change_event,newBase=simpleBase(replacement);
+ if(!row||!e||row.transporte!==original.transporte||row.viaje!==original.viaje
+    ||row.placa_documento!==original.placa_documento||simpleBase(physicalOf(row))!==newBase
+    ||e.transporte!==row.transporte||e.viaje!==row.viaje||e.placa!==row.placa_documento
+    ||simpleBase(e.placa_fisica)!==newBase||!e.id||e.sustituido_en)return false;
+ const next=[];let inserted=false;
+ for(const old of boardRows){
+  if(old.transporte===row.transporte&&old.viaje===row.viaje){
+   if(!inserted){next.push(row);inserted=true;}
+  }else if(simpleBase(old.placa)===newBase){continue;}
+  else next.push(old);
+ }
+ if(!inserted)next.push(row);
+ boardRows=next;
+ plateEvents=plateEvents.filter(x=>x.id!==e.id&&(x.transporte!==e.transporte||x.sustituido_en||x.enviado_en))
+   .map(x=>x.transporte===e.transporte&&!x.sustituido_en?{...x,sustituido_en:e.registrado_en}:x);
+ plateEvents.unshift(e);
+ vehicleIncidents=vehicleIncidents.filter(n=>n.placa!==e.placa_anterior);
+ vehicleIncidents.unshift({placa:e.placa_anterior,motivo:e.motivo});
+ updatePlateCounts();drawPlateChanges();drawVehicleIncidents();
+ return revealChangedAssignment(original,replacement);
+}
 function editPhysical(r){
  const body=$('r1270EditBody'),status=$('r1270EditStatus'),d=$('r1270Edit');body.replaceChildren();status.textContent='';
  const info=el('p','Transporte '+r.transporte+' · Viaje '+r.viaje+' · Placa documento '+r.placa_documento+' · Física actual '+physicalOf(r));
@@ -30,7 +54,12 @@ function editPhysical(r){
  body.append(info,form);
  form.onsubmit=async e=>{e.preventDefault();if(plateLoading||busy){status.textContent='Hay una consulta en curso. Intenta nuevamente.';return;}const replacement=newPlate.value.trim().toUpperCase();if(!/^(CO)?[A-Z0-9]{6}$/.test(replacement)||simpleBase(replacement)===simpleBase(physicalOf(r))||!reason.value.trim()){status.textContent='Escribe una placa válida y diferente, y un motivo.';return;}if(!confirm('¿Cambiar '+physicalOf(r)+' por CO'+simpleBase(replacement)+' y retirar el vehículo anterior?'))return;
   plateLoading=true;submit.disabled=true;status.textContent='Guardando cambio…';let saved=false;
-  try{await plateApi('change',{transporte:r.transporte,viaje:r.viaje,placa_documento:r.placa_documento,placa_anterior:physicalOf(r),placa_nueva:replacement,motivo:reason.value.trim()});saved=true;d.close();await board();const visible=revealChangedAssignment(r,replacement);msg(visible?'Cambio guardado: se conservan transporte, viaje y placa del documento.':'Cambio guardado, pero no se pudo comprobar la fila actualizada. Pulsa Actualizar y revisa el transporte; no repitas el cambio.');}
+  try{const result=await plateApi('change',{transporte:r.transporte,viaje:r.viaje,placa_documento:r.placa_documento,placa_anterior:physicalOf(r),placa_nueva:replacement,motivo:reason.value.trim()});saved=true;
+  const confirmed=applyConfirmedPlateChange(r,replacement,result);d.close();
+  await board();const visible=revealChangedAssignment(r,replacement);
+  if(visible&&plateReady)msg('Cambio guardado y fila comprobada en la consulta de Brújula.');
+  else if(visible&&confirmed&&boardSnapshotStale)msg('Cambio confirmado por la base de datos. Se muestra la última fila confirmada; la consulta está temporalmente sin actualizar. Pulsa Actualizar.');
+  else msg('El cambio se guardó, pero no se pudo comprobar la fila actual. No repitas el cambio; revisa la conexión y el transporte.');}
   catch(err){if(saved){msg('Cambio guardado. No se pudo refrescar la vista: '+err.message);}else status.textContent=err.message||String(err);}
   finally{plateLoading=false;submit.disabled=false;}
  };
@@ -97,11 +126,18 @@ function initPlateModule(){
  const b=button('CAMBIOS DE PLACA (0)',()=>showPlateList('changes'));b.id='r1270Changes';$('r125Print').before(b);
  const n=button('',()=>showPlateList('incidents'));n.id='r1270Incidents';const icon=el('span','🚚');icon.className='r1270TruckIcon';icon.setAttribute('aria-hidden','true');const x=el('span','✕');x.className='r1270TruckX';icon.append(x);const label=el('span','VEHÍCULOS CON NOVEDAD (0)');label.className='r1270IncidentLabel';n.append(icon,label);$('r125Print').before(n);
 }
-function resetPlateModule(){plateEvents=[];vehicleIncidents=[];plateReady=false;plateAccessError='';for(const id of ['r1270ChangesDialog','r1270IncidentDialog','r1270Edit','r1270Reason']){const d=$(id);if(d?.open)d.close();$(id+'Body')?.replaceChildren();if($(id+'Status'))$(id+'Status').textContent='';}updatePlateCounts();}
+function resetPlateModule(){plateEvents=[];vehicleIncidents=[];plateReady=false;plateAccessError='';boardSnapshotStale=false;for(const id of ['r1270ChangesDialog','r1270IncidentDialog','r1270Edit','r1270Reason']){const d=$(id);if(d?.open)d.close();$(id+'Body')?.replaceChildren();if($(id+'Status'))$(id+'Status').textContent='';}updatePlateCounts();}
 
 async function board(){if(!rights.board_view)return;
- try{const data=await plateApi('list');if($('workspace').hidden||!rights.board_view)return;if(!Array.isArray(data?.board)||!Array.isArray(data?.changes)||!Array.isArray(data?.incidents))throw Error('Respuesta inválida de Cambios de placa');boardRows=data.board;plateEvents=data.changes;vehicleIncidents=data.incidents;plateReady=true;plateAccessError='';}
- catch(e){plateReady=false;plateAccessError='No se pudieron consultar los cambios de placa: '+(e.message||String(e));const fallback=await rpc('board');if($('workspace').hidden||!rights.board_view)return;boardRows=fallback;}
+ try{const data=await plateApi('list');if($('workspace').hidden||!rights.board_view)return;if(!Array.isArray(data?.board)||!Array.isArray(data?.changes)||!Array.isArray(data?.incidents))throw Error('Respuesta inválida de Cambios de placa');boardRows=data.board;plateEvents=data.changes;vehicleIncidents=data.incidents;plateReady=true;plateAccessError='';boardSnapshotStale=false;}
+ catch(e){plateReady=false;plateAccessError='No se pudieron consultar los cambios de placa: '+(e.message||String(e));
+ // Nunca sustituir una fila confirmada por una consulta antigua que puede
+ // omitir los cambios manuales. Indicar explícitamente la vista sin refrescar.
+ if(boardRows.length&&plateEvents.some(x=>x.origen==='MANUAL'&&!x.sustituido_en)){
+  boardSnapshotStale=true;plateAccessError+=' · Mostrando última vista confirmada; edición deshabilitada.';
+ }else{
+  const fallback=await rpc('board');if($('workspace').hidden||!rights.board_view)return;boardRows=fallback;boardSnapshotStale=false;
+ }}
  try{physical=await extra('physical')}catch(e){physical={};msg('No se pudo consultar placa física: '+e.message)}
  renderBoard();updatePlateCounts();drawPlateChanges();drawVehicleIncidents();await refreshPending();
  if(!plateReady)msg(plateAccessError)
@@ -109,7 +145,7 @@ async function board(){if(!rights.board_view)return;
 function boardMatches(r){return boardFilterValues(r).every((v,i)=>String(v??'').toUpperCase().includes(filters[i].toUpperCase()));}
 function revealChangedAssignment(original,replacement){
  const row=boardRows.find(r=>r.transporte===original.transporte&&r.viaje===original.viaje&&r.placa_documento===original.placa_documento&&simpleBase(physicalOf(r))===simpleBase(replacement));
- if(!plateReady||!row||!plateEventFor(row))return false;
+ if(!row||!plateEventFor(row))return false;
  // Si el usuario filtró por la placa anterior o una UC distinta, quitar solo el
  // filtro incompatible; los filtros de DT/viaje/documento permanecen.
  const vals=boardFilterValues(row);filters=filters.map((v,i)=>String(vals[i]??'').toUpperCase().includes(v.toUpperCase())?v:'');
@@ -118,7 +154,7 @@ function revealChangedAssignment(original,replacement){
  tr?.scrollIntoView?.({block:'nearest',inline:'nearest'});
  return !!tr;
 }
-function renderBoard(){const rows=boardRows.filter(boardMatches);table('r125BoardTable',['TRANSPORTE','VIAJE','PLACA','PLACA FÍSICA','ESTADO','UC'],rows.map(r=>{const dt=el('input'),trip=el('input');dt.value=r.transporte;dt.maxLength=10;dt.inputMode='numeric';trip.value=r.viaje;trip.maxLength=50;dt.disabled=trip.disabled=r.used||!rights.board_edit;const save=button('Guardar',()=>run(async()=>{await rpc('assign',{placa:r.placa,transporte:dt.value,viaje:trip.value});await board();msg('Asignación guardada')}));save.disabled=r.used||!rights.board_edit;const ok=button(r.used?'✓ OK':'OK',()=>run(async()=>{if(dt.value!==r.transporte||trip.value!==r.viaje)throw Error('Guarda la asignación antes de confirmar OK');if(!confirm('¿Confirmar utilización de '+r.placa+'?'))return;await rpc('ok',{placa:r.placa});await board()}));ok.disabled=r.used||!rights.board_ok;const actions=el('div');actions.append(ok);if(rights.board_edit&&!r.used)actions.append(save);return {used:r.used,transport:r.transporte,physical:physicalOf(r),cells:[dt,trip,r.placa_documento||'—',physicalCell(r,dt,trip),actions,r.uc]}}));$('r125BoardMsg').textContent=`${rows.length} de ${boardRows.length} placas`; $('r125Metrics').textContent=`${boardRows.length} placas  ·  ${boardRows.filter(r=>!r.used).length} disponibles  ·  ${boardRows.filter(r=>r.used).length} utilizadas`;const hr=$('r125BoardTable').querySelector('thead tr');Array.from(hr.children).forEach((th,i)=>{const f=el('input');f.type='search';f.placeholder='Filtrar';f.value=filters[i];f.setAttribute('aria-label','Filtrar '+th.textContent);f.oninput=()=>{const pos=f.selectionStart;filters[i]=f.value;renderBoard();const next=$('r125BoardTable').querySelectorAll('thead input')[i];next.focus();try{next.setSelectionRange(pos,pos)}catch{}};th.append(f)})}
+function renderBoard(){const rows=boardRows.filter(boardMatches);table('r125BoardTable',['TRANSPORTE','VIAJE','PLACA','PLACA FÍSICA','ESTADO','UC'],rows.map(r=>{const dt=el('input'),trip=el('input');dt.value=r.transporte;dt.maxLength=10;dt.inputMode='numeric';trip.value=r.viaje;trip.maxLength=50;dt.disabled=trip.disabled=r.used||!rights.board_edit||boardSnapshotStale;const save=button('Guardar',()=>run(async()=>{await rpc('assign',{placa:r.placa,transporte:dt.value,viaje:trip.value});await board();msg('Asignación guardada')}));save.disabled=r.used||!rights.board_edit||boardSnapshotStale;const ok=button(r.used?'✓ OK':'OK',()=>run(async()=>{if(dt.value!==r.transporte||trip.value!==r.viaje)throw Error('Guarda la asignación antes de confirmar OK');if(!confirm('¿Confirmar utilización de '+r.placa+'?'))return;await rpc('ok',{placa:r.placa});await board()}));ok.disabled=r.used||!rights.board_ok||boardSnapshotStale;const actions=el('div');actions.append(ok);if(rights.board_edit&&!r.used)actions.append(save);return {used:r.used,transport:r.transporte,physical:physicalOf(r),cells:[dt,trip,r.placa_documento||'—',physicalCell(r,dt,trip),actions,r.uc]}}));$('r125BoardMsg').textContent=`${rows.length} de ${boardRows.length} placas`; $('r125Metrics').textContent=`${boardRows.length} placas  ·  ${boardRows.filter(r=>!r.used).length} disponibles  ·  ${boardRows.filter(r=>r.used).length} utilizadas`;const hr=$('r125BoardTable').querySelector('thead tr');Array.from(hr.children).forEach((th,i)=>{const f=el('input');f.type='search';f.placeholder='Filtrar';f.value=filters[i];f.setAttribute('aria-label','Filtrar '+th.textContent);f.oninput=()=>{const pos=f.selectionStart;filters[i]=f.value;renderBoard();const next=$('r125BoardTable').querySelectorAll('thead input')[i];next.focus();try{next.setSelectionRange(pos,pos)}catch{}};th.append(f)})}
 async function bd(){if(!rights.bd_view)return;const rows=await rpc('bd');table('r125BdTable',['PLACA','UC'],rows.map(r=>({cells:[r.placa,r.uc]})));$('r125BdMsg').textContent=rows.length+' placas en BD';}
 async function users(){const keys=['board_view','board_edit','board_ok','bd_view','bd_upload','bd_delete','sap_delete','preventa_delete','board_clear_dt'];const rows=await rpc('users');table('r125Users',['Usuario','Ver brújula','Modificar','OK','Ver BD','Cargar BD','Eliminar BD','Eliminar SAP','Eliminar preventa','Eliminar DT brújula','Acción'],rows.map(r=>{const controls=keys.map(k=>{const c=el('input');c.type='checkbox';c.checked=!!r.perms[k];return c});return {cells:[r.name,...controls,button('Guardar',()=>run(async()=>{await rpc('permissions',{id:r.id,perms:Object.fromEntries(keys.map((k,i)=>[k,controls[i].checked]))});msg('Permisos guardados')}))]}}))}
 const norm=v=>String(v??'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^CO(?=[A-Z0-9]{6}$)/,'');
