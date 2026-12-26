@@ -62,7 +62,7 @@ let page=0,filtered=[],exporting=false,loadedFrom=null,loadedData=null,requestin
 const safeHistory=m=>!!m.salida&&!!day(m.salida)&&visible('dashboard',m.id);
 function selectedHistory(rows,all=false){
  const from=$('from').value,to=$('to').value,s=$('ctdLoadedSearch').value.trim().toUpperCase();
- return rows.filter(m=>safeHistory(m)&&(all||(day(m.salida)>=from&&day(m.salida)<=to&&(!f.type||m.tipo===f.type)&&(!f.shift||shift(m)===f.shift)&&(!f.condition||cond(m)===f.condition)&&(!f.channel||canal(m)===f.channel)&&match(m,s)))).sort((a,b)=>Date.parse(b.salida)-Date.parse(a.salida)||String(b.id).localeCompare(String(a.id),undefined,{numeric:true}));
+ return window.ctPorteriaHymR1.group(rows.filter(safeHistory),'dt').filter(m=>(all||(day(m.salida)>=from&&day(m.salida)<=to&&(!f.type||m.tipo===f.type)&&(!f.shift||shift(m)===f.shift)&&(!f.condition||cond(m)===f.condition)&&(!f.channel||canal(m)===f.channel)&&match(m,s)))).sort((a,b)=>Date.parse(b.salida)-Date.parse(a.salida)||String(b.id).localeCompare(String(a.id),undefined,{numeric:true}));
 }
 const hrow=m=>[m.tipo,m.dt||'',m.placa,displayDay(m.salida),clock(m.ingreso),clock(m.salida),dur(seconds(m)),m.placa_documento?(physical(m.placa_documento)!==physical(m.placa)?'Sí':'No'):(m.tipo==='T1'?'—':'No'),m.placa_documento||'',cond(m),m.canal||'',shift(m)];
 function table(id,rows,num){
@@ -118,9 +118,9 @@ function paint(){
  const pages=Math.max(1,Math.ceil(filtered.length/PAGE));page=Math.max(0,Math.min(page,pages-1));
  set('ctdLoadedCount',filtered.length+' vehículos');$('ctdClearLoaded').hidden=!$('ctdLoadedSearch').value;
  const rows=filtered.slice(page*PAGE,(page+1)*PAGE);
- table('ctdLoadedRows',rows.map(m=>[...hrow(m),archive.rowDelete('dashboard',m.id)]),13);
+ table('ctdLoadedRows',rows.map(m=>[...hrow(m),archive.rowDelete('dashboard',m.hym_member_ids||m.id)]),13);
  set('ctdPageInfo','Página '+(page+1)+' de '+pages+' · '+filtered.length+' registros');$('ctdPrev').disabled=page===0;$('ctdNext').disabled=page+1>=pages;
- archive.controls($('ctdLoaded'),'dashboard',filtered.map(m=>m.id),true);
+ archive.controls($('ctdLoaded'),'dashboard',filtered.flatMap(m=>m.hym_member_ids||[String(m.id)]),true);
  for(const k of kinds){const rr=filtered.filter(m=>m.tipo===k);set('ctdAvg'+k,dur(rr.length?rr.reduce((s,m)=>s+seconds(m),0)/rr.length:0));set('ctdCount'+k,'Atendidos: '+rr.length)}
  const bars=Array(24).fill(0),loaded=filtered.filter(m=>cond(m)==='Cargado');for(const m of loaded)bars[hour(m.salida)]++;const activeHours=new Set(loaded.map(m=>day(m.salida)+' '+hour(m.salida))).size;
  set('ctdAvgHour',(activeHours?loaded.length/activeHours:0).toLocaleString('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1}));set('ctdHours','Cargados: '+loaded.length+' · Horas activas: '+activeHours);
@@ -154,7 +154,7 @@ async function exportHistory(mode){
   if(mode.endsWith('-all')){const r=await rpc('list',{desde:'1900-01-01'});if(!Array.isArray(r?.mov))throw Error('No se pudo consultar el historial completo.');rows=selectedHistory(r.mov,true);}
   if(!ctNavigationSession.get()||ctNavigationSession.get()!==session)throw Error('La sesión cambió. Vuelve a intentar.');
   const matrix=[historyHeaders,...rows.map(hrow)],name=dlName(mode);
-  if(mode.startsWith('xlsx')){if(typeof XLSX==='undefined')throw Error('Excel no está disponible. Usa CSV.');const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(matrix);ws['!cols']=historyHeaders.map((h,i)=>({wch:[12,17,15,14,15,15,21,17,22,13,12,13][i]}));XLSX.utils.book_append_sheet(wb,ws,'Portería');XLSX.writeFile(wb,name+'.xlsx')}
+  if(mode.startsWith('xlsx')){if(typeof XLSX==='undefined')throw Error('Excel no está disponible. Usa CSV.');const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(matrix);ws['!cols']=historyHeaders.map((h,i)=>({wch:i===1?Math.min(72,rows.reduce((max,m)=>Math.max(max,String(m.dt||'').length),17)):[12,17,15,14,15,15,21,17,22,13,12,13][i]}));XLSX.utils.book_append_sheet(wb,ws,'Portería');XLSX.writeFile(wb,name+'.xlsx')}
   else{const csv=matrix.map(r=>r.map(x=>{let s=String(x??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}).join(';')).join('\r\n');const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=url;a.download=name+'.csv';a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   set('ctdExportStatus','Descarga generada: '+rows.length+' movimientos.');
  }catch(e){set('ctdExportStatus','No se pudo exportar: '+e.message)}
