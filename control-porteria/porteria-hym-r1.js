@@ -61,7 +61,7 @@ const style=document.createElement('style');style.textContent=`
 #ctdLoadedRows td:nth-child(2),#ctReportRows td:nth-last-child(2){white-space:normal;min-width:125px;max-width:420px;overflow-wrap:anywhere;line-height:1.5}
 `;document.head.append(style);
 let active=false,sending=false,previousCondition='Vacío',previousDT='',boundID='';
-const vehicle=()=>data.mov.find(m=>String(m.id)===String(selected.value)&&!m.salida);
+const vehicle=()=>data.mov.find(m=>String(m.id)===String(selected.value)&&!m.salida&&archive.visible('operation',m.id));
 function say(text,error=false){message.textContent=text;message.dataset.error=String(error)}
 function updateCount(){const n=normalizeDTs(list.value).length;count.textContent=n+' DT';}
 function exitMode(clear=true){
