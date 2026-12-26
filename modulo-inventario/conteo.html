@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>Solo Conteo · CD Girardota</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../config.js"></script>
+<link rel="stylesheet" href="temas-inventario-v3.css?v=3"><script src="temas-inventario-v3.js?v=3"></script>
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif}body{margin:0;min-height:100dvh;background:var(--page);color:var(--ink)}[hidden],.hidden{display:none!important}main{max-width:650px;margin:auto;padding:12px 12px max(18px,env(safe-area-inset-bottom))}header{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}header h1{font-size:18px;line-height:1.2;margin:0}header small{display:block;color:#e0eff7;font-size:11px;margin-top:3px}header .theme-picker{font-size:11px;gap:4px}header .theme-picker select{min-height:32px;padding:5px 6px}.header-actions{display:flex;align-items:center;gap:7px}.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 7px 22px #0002}button{border:0;border-radius:9px;font:inherit;font-size:13px;font-weight:750;min-height:40px;padding:8px 12px;cursor:pointer;color:#fff;background:var(--accent);touch-action:manipulation}button:disabled{opacity:.52;cursor:not-allowed}button.secondary{background:var(--secondary);color:var(--ink);border:1px solid var(--line)}button.danger{background:#b32f35;color:white}label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:750;color:var(--muted)}input,select{font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:47px;padding:9px 11px;width:100%;min-width:0;font-size:16px!important}input:focus,button:focus-visible,select:focus-visible{outline:2px solid var(--accentText);outline-offset:2px}input:disabled{opacity:.6}.login{margin:6vh auto;max-width:420px}.login h2{margin:0 0 8px;font-size:21px}.login p{font-size:13px;color:var(--muted);line-height:1.4}.login button{width:100%;margin-top:12px;min-height:48px}.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:12px}.tabs button{padding:9px 4px;min-height:46px;background:var(--secondary);color:var(--ink);border:1px solid var(--line)}.tabs button.active{background:var(--selected);color:var(--selectedText);border-color:var(--selected)}h2{font-size:16px;margin:0 0 13px}.count-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;align-items:start}.full{grid-column:1/-1}.count-tools{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}.count-tools button{min-height:35px;font-size:12px;padding:6px 9px}.description,.voice-status{font-size:12px;color:var(--muted);min-height:18px;overflow-wrap:anywhere}.description[data-error=true],.status[data-error=true]{color:var(--error)}.description[data-valid=true]{color:var(--goodText)}.status{min-height:22px;font-size:13px;line-height:1.4;color:var(--accentText);font-weight:700;margin:10px 0 0;overflow-wrap:anywhere}.countNow{min-height:54px;font-size:18px;font-weight:850;width:100%}.undo{width:100%;min-height:43px}.sku-field input{min-height:52px;font-weight:750;font-size:18px!important}.voiceToggle.listening{background:#b32f35!important;color:white!important}.foot{font-size:12px;color:var(--muted);margin:12px 2px}.theme-picker select{width:auto}.busy{opacity:.8}
+@media(max-width:550px){main{padding:8px 8px max(12px,env(safe-area-inset-bottom))}.card{padding:12px}.count-form{gap:7px 5px}.count-form label{font-size:10px}.tabs{gap:5px;margin-bottom:8px}.tabs button{min-height:40px;font-size:12px}.sku-field input{min-height:48px}input{min-height:44px;padding:7px}.countNow{min-height:48px}.undo{min-height:38px}.header-actions{gap:4px}header h1{font-size:16px}.theme-picker{white-space:nowrap}.foot{font-size:11px}}
+</style></head>
+<body>
+<header><div><h1>CONTEO DE INVENTARIOS</h1><small>CD Girardota · Acceso exclusivo</small></div><div class="header-actions"><label class="theme-picker">Tema<select data-theme-picker aria-label="Tema visual"><option value="oscuro">Oscuro</option><option value="claro">Claro</option><option value="grafito">Grafito</option></select></label><button id="logout" class="danger" type="button" hidden>Salir</button></div></header>
+<main>
+<section id="loginPanel" class="card login">
+ <h2>Ingresar a Solo conteo</h2><p>Usa tu PIN personal autorizado. Esta pantalla permite registrar conteos sin consultar saldos ni otros módulos.</p>
+ <form id="loginForm"><label>PIN<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{1,8}" maxlength="8" autocomplete="off" required></label><button id="enter" type="submit">Ingresar</button><p id="loginError" role="alert" class="status" data-error="true"></p></form>
+</section>
+<section id="countPanel" hidden>
+<nav class="tabs" id="families" aria-label="Familia de producto"></nav>
+<div class="card">
+ <h2>Registrar conteo · <span id="familyTitle">PET</span></h2>
+ <form id="countEntryForm" class="count-form">
+  <div class="full count-tools"><button id="countVoiceToggle" class="secondary voiceToggle" type="button" aria-pressed="false">🎙️ Dictar conteo</button><button id="keyboardToggle" class="secondary" type="button">⌨ ABC / 123</button></div>
+  <div id="countVoiceStatus" class="voice-status full" role="status">Di: «SKU 21447, unidades 3, cajas 2, estibas 1».</div>
+  <label class="full sku-field">SKU<input id="countSku" type="text" inputmode="numeric" enterkeyhint="next" maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="Escribe el SKU"></label>
+  <div id="countDescription" class="description full" role="status">Ingresa un SKU para habilitar las cantidades.</div>
+  <label>CANT UNDS<input id="countUnits" inputmode="decimal" enterkeyhint="next" placeholder="0" disabled></label>
+  <label>CANT CAJAS<input id="countBoxes" inputmode="decimal" enterkeyhint="next" placeholder="0" disabled></label>
+  <label>CANT ESTIBAS<input id="countPallets" inputmode="decimal" enterkeyhint="done" placeholder="0" disabled></label>
+  <label class="full">SITIO (opcional)<input id="countSite" maxlength="240" placeholder="Ubicación o novedad" disabled></label>
+  <p id="status" class="status full" role="status" aria-live="polite"></p>
+  <button id="countSubmit" class="countNow full" type="submit" disabled>CONTAR</button>
+  <button id="undoLastCount" class="secondary undo full" type="button">↶ Deshacer último conteo propio</button>
+ </form>
+</div><p class="foot">Los movimientos se acumulan automáticamente en el Inventario compartido. Aquí no se muestran los totales de otros usuarios.</p>
+</section>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),COUNT_TYPES=['PET','LATA','TW','RN'],fields=['countUnits','countBoxes','countPallets','countSite'];
+let sb,pin='',subsection='PET',validItem=null,lookupSeq=0,lookupTimer,busy=false,pending=null,keyboardAlpha=false;
+const normalizeSku=s=>String(s??'').trim().toUpperCase();
+const mk=(tag,txt)=>{const el=document.createElement(tag);el.textContent=txt;return el;};
+const status=(msg,bad=false)=>{$('status').textContent=msg;$('status').dataset.error=String(bad);};
+try{const cfg=window.APP_CONFIG||{};if(!window.supabase||!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY)throw Error();sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{persistSession:false}});}catch(_){$('loginError').textContent='No se cargó la conexión. Recarga e inténtalo nuevamente.';$('enter').disabled=true;return;}
+async function rpc(name,args={},candidate=pin){const {data,error}=await sb.rpc(name,{p_pin:candidate,...args});if(error)throw Error(error.message||'Error de conexión');return data;}
+function setValid(item,msg,bad=false){validItem=item;const ok=!!item&&!busy&&!!pin;for(const id of fields)$(id).disabled=!ok;$('countSubmit').disabled=!ok;$('countDescription').textContent=msg;$('countDescription').dataset.error=String(bad);$('countDescription').dataset.valid=String(!!item);}
+function clearForm(){clearTimeout(lookupTimer);lookupSeq++;$('countEntryForm').reset();validItem=null;setValid(null,'Ingresa un SKU para habilitar las cantidades.');}
+function renderFamilies(){const root=$('families');root.replaceChildren();$('familyTitle').textContent=subsection;for(const f of COUNT_TYPES){const b=mk('button',f);b.type='button';b.className=f===subsection?'active':'';b.setAttribute('aria-pressed',String(f===subsection));b.disabled=busy;b.addEventListener('click',()=>{if(busy||f===subsection)return;stopCountVoice();subsection=f;clearForm();renderFamilies();status('');$('countSku').focus();});root.append(b);}}
+async function lookup(){
+ clearTimeout(lookupTimer);const sk=normalizeSku($('countSku').value),seq=++lookupSeq,session=pin,f=subsection;
+ if(!session||!sk){setValid(null,'Ingresa un SKU para habilitar las cantidades.');return false;}
+ setValid(null,'Consultando SKU…');
+ try{const item=await rpc('ct_inv_count_sku_v3',{p_sku:sk});
+  if(seq!==lookupSeq||session!==pin||f!==subsection)return false;
+  if(!item){setValid(null,'SKU no encontrado en BD.',true);return false;}
+  if(item.familia!==f){setValid(null,'El SKU pertenece a '+item.familia+'. Selecciona esa familia.',true);return false;}
+  setValid(item,'✓ '+(item.descripcion||sk)+' · '+item.familia);return true;
+ }catch(e){if(seq===lookupSeq&&session===pin)setValid(null,'No se pudo validar el SKU: '+e.message,true);return false;}
+}
+$('countSku').addEventListener('input',()=>{clearTimeout(lookupTimer);lookupSeq++;for(const id of fields)$(id).value='';setValid(null,'Consulta pendiente…');lookupTimer=setTimeout(lookup,350);});
+$('countSku').addEventListener('blur',()=>{if(!validItem&&normalizeSku($('countSku').value))lookup();});
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();const candidate=$('pin').value.trim(),btn=$('enter');if(!/^\d{1,8}$/.test(candidate))return;btn.disabled=true;$('loginError').textContent='Verificando acceso…';
+ try{if(await rpc('ct_inv_count_access_v3',{},candidate)!==true)throw Error('PIN inválido o usuario sin permiso de conteo. Solicita el permiso al administrador.');
+  pin=candidate;$('pin').value='';$('loginError').textContent='';$('loginPanel').hidden=true;$('countPanel').hidden=false;$('logout').hidden=false;subsection='PET';pending=null;clearForm();renderFamilies();$('countSku').focus();
+ }catch(e){$('loginError').textContent=e.message;}finally{btn.disabled=false;}
+});
+$('logout').addEventListener('click',()=>{if(busy)return;if(pending&&!confirm('Hay un conteo sin confirmación. Es preferible reintentar antes de salir. ¿Salir de todos modos?'))return;stopCountVoice();pin='';pending=null;clearForm();$('countPanel').hidden=true;$('logout').hidden=true;$('loginPanel').hidden=false;$('loginError').textContent='';$('pin').focus();});
+function countNumber(id){const raw=$(id).value.trim().replace(',','.');if(!raw)return 0;if(!/^\d+(?:\.\d+)?$/.test(raw))throw Error('Cantidad inválida: '+$(id).parentElement.textContent.trim());const n=Number(raw);if(!Number.isFinite(n)||n<0||n>1e12)throw Error('Cantidad fuera de rango');return n;}
+function setBusy(on){busy=on;if(on)stopCountVoice();$('countVoiceToggle').disabled=on||!CountSpeechRecognition;$('countSku').disabled=on;$('undoLastCount').disabled=on;$('logout').disabled=on;$('keyboardToggle').disabled=on;for(const id of fields)$(id).disabled=on||!validItem;$('countSubmit').disabled=on||!validItem;renderFamilies();}
+$('countEntryForm').addEventListener('submit',async e=>{e.preventDefault();if(busy||!pin)return;const sk=normalizeSku($('countSku').value);if(!validItem||validItem.sku!==sk||validItem.familia!==subsection){status('Valida primero el SKU.',true);return;}
+ try{const unds=countNumber('countUnits'),cajas=countNumber('countBoxes'),estibas=countNumber('countPallets');if(unds+cajas+estibas<=0)throw Error('Ingresa al menos una cantidad mayor que cero.');
+ const payload={p_subseccion:subsection,p_sku:sk,p_unds:unds,p_cajas:cajas,p_estibas:estibas,p_sitio:$('countSite').value.trim()},fingerprint=JSON.stringify(payload);
+ if(pending&&pending.fingerprint!==fingerprint&&!confirm('El registro anterior quedó sin confirmación. Si modificas los datos se creará otro movimiento. ¿Continuar?'))return;
+ if(!pending||pending.fingerprint!==fingerprint)pending={fingerprint,id:crypto.randomUUID()};
+ setBusy(true);status('Guardando conteo…');
+ const data=await rpc('ct_inv_count_add_v3',{...payload,p_request:pending.id});
+ if(data?.ok!==true)throw Error('El servidor no confirmó el conteo.');
+ pending=null;clearForm();status('✓ Conteo registrado: '+sk+' · '+payload.p_subseccion);$('countSku').focus();
+ }catch(err){status('No se pudo confirmar: '+err.message+'. Si ya enviaste el conteo, reintenta los mismos datos para no duplicarlo.',true);}
+ finally{setBusy(false);if(!validItem)$('countSku').focus();}
+});
+$('undoLastCount').addEventListener('click',async()=>{if(busy||!pin||!confirm('¿Deshacer tu último conteo propio en '+subsection+'?'))return;setBusy(true);try{const data=await rpc('ct_inv_count_undo_v3',{p_subseccion:subsection});status('Conteo de '+data.sku+' deshecho. Restantes disponibles: '+data.restantes+'.');}catch(e){status('No se pudo confirmar la anulación: '+e.message,true);}finally{setBusy(false);}});
+$('keyboardToggle').addEventListener('click',()=>{keyboardAlpha=!keyboardAlpha;for(const id of ['countSku',...fields])$(id).inputMode=keyboardAlpha?'text':id==='countSku'?'numeric':id==='countSite'?'text':'decimal';$('keyboardToggle').textContent=keyboardAlpha?'⌨ ABC · Cambiar a 123':'⌨ 123 · Cambiar a ABC';const target=document.activeElement?.matches?.('#countEntryForm input:not(:disabled)')?document.activeElement:$('countSku');target.blur();target.focus();});
+const CountSpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let countVoiceRecognizer=null,countVoiceListening=false;
+const voiceBtn=$('countVoiceToggle'),voiceStatus=$('countVoiceStatus');
+function setVoiceState(active,message){
+ countVoiceListening=active;
+ voiceBtn.classList.toggle('listening',active);
+ voiceBtn.setAttribute('aria-pressed',String(active));
+ voiceBtn.textContent=active?'■ Detener dictado':'🎙️ Dictar conteo';
+ if(message)voiceStatus.textContent=message;
+}
+function stopCountVoice(){
+ if(countVoiceRecognizer&&countVoiceListening){try{countVoiceRecognizer.stop()}catch(_){}}
+ setVoiceState(false);
+}
+// Acepta números transcritos como cifras o palabras sencillas en español.
+function voiceNumber(raw){
+ let str=String(raw||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+ const digits=str.match(/^-?\d+(?:[.,]\d+)?$/);if(digits)return Number(str.replace(',','.'));
+ const dict={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,quinientos:500,mil:1000};
+ if(Object.hasOwn(dict,str))return dict[str];
+ const twenty=str.match(/^veinti(?:\s+)?(uno|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)$/);if(twenty)return 20+dict[twenty[1]];
+ const tens=str.match(/^(treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa) y (un|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)$/);if(tens)return dict[tens[1]]+dict[tens[2]];
+ return null;
+}
+function voiceSku(raw){
+ const normalized=String(raw||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+ const compact=normalized.replace(/[\s.,-]/g,'');
+ if(/^\d{1,80}$/.test(compact))return compact;
+ const digitWords={cero:'0',un:'1',uno:'1',una:'1',dos:'2',tres:'3',cuatro:'4',cinco:'5',seis:'6',siete:'7',ocho:'8',nueve:'9'};
+ const words=normalized.split(/[\s.,-]+/).filter(Boolean);
+ if(words.length&&words.every(w=>Object.hasOwn(digitWords,w)))return words.map(w=>digitWords[w]).join('');
+ return null;
+}
+async function applyCountVoice(transcript){
+ const heard=String(transcript||'').trim();
+ const normalized=heard.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+ const parts=[
+  {key:'sku',re:/\b(?:sku|s\s*k\s*u|codigo)\b\s*[:#]?\s*/g},
+  {key:'units',re:/\b(?:unidades|unidad|unds|und)\b\s*[:#]?\s*/g},
+  {key:'boxes',re:/\b(?:cajas|caja)\b\s*[:#]?\s*/g},
+  {key:'pallets',re:/\b(?:estibas|estiba|pallets|pallet)\b\s*[:#]?\s*/g},
+  {key:'site',re:/\b(?:sitio|ubicacion|novedad)\b\s*[:#]?\s*/g}
+ ];
+ const markers=[];
+ for(const p of parts){for(const m of normalized.matchAll(p.re))markers.push({key:p.key,start:m.index,end:m.index+m[0].length});}
+ markers.sort((a,b)=>a.start-b.start);
+ if(!markers.length){setVoiceState(false,'No se reconocieron campos. Di «SKU 21447, unidades 3, cajas 2» y revisa antes de contar.');return;}
+ const extracted={};
+ for(let i=0;i<markers.length;i++){
+  const m=markers[i];const end=i+1<markers.length?markers[i+1].start:normalized.length;
+  extracted[m.key]=normalized.slice(m.end,end).replace(/^[\s:,.]+|[\s:,.]+$/g,'').replace(/\s+contar\s*$/,'').trim();
+ }
+ let updated=[];
+ if(extracted.sku){const sku=voiceSku(extracted.sku);if(sku){$('countSku').value=sku;await lookup();updated.push('SKU '+sku);}else updated.push('SKU no reconocido');}
+ const entries=[['units','countUnits','unidades'],['boxes','countBoxes','cajas'],['pallets','countPallets','estibas']];
+ for(const [key,id,label] of entries){if(!(key in extracted))continue;
+  const n=voiceNumber(extracted[key]);const input=$(id);
+  if(n===null||n<0||n>1e12){updated.push(label+' no reconocido');continue;}
+  if(input.disabled){updated.push(label+' sin SKU válido para '+subsection);continue;}
+  input.value=String(n);updated.push(label+' '+n);
+ }
+ if(extracted.site&& !$('countSite').disabled){$('countSite').value=extracted.site;updated.push('sitio '+extracted.site);}
+ setVoiceState(false,(updated.length?'Dictado: '+updated.join(' · ')+'. ':'No se aplicaron campos. ')+'Revisa las cantidades y presiona CONTAR para guardar.');
+}
+if(!CountSpeechRecognition){voiceBtn.disabled=true;voiceStatus.textContent='Tu navegador no admite reconocimiento de voz aquí. Puedes usar el micrófono del teclado o ingresar manualmente.';}
+else{
+ voiceBtn.addEventListener('click',()=>{
+  if(countVoiceListening){stopCountVoice();return;}
+  if(!pin||busy)return;
+  // Ocultar teclado y dejar espacio para la confirmación del dictado.
+  if(document.activeElement?.matches?.('#countEntryForm input'))document.activeElement.blur();
+  const recog=new CountSpeechRecognition();countVoiceRecognizer=recog;
+  recog.lang='es-CO';recog.continuous=false;recog.interimResults=false;recog.maxAlternatives=1;
+  recog.onresult=event=>{if(countVoiceRecognizer!==recog)return;const text=Array.from(event.results).map(r=>r[0]?.transcript||'').join(' ');applyCountVoice(text);};
+  recog.onerror=event=>{if(countVoiceRecognizer!==recog)return;const desc=event.error==='not-allowed'?'Permiso de micrófono denegado':event.error==='no-speech'?'No se detectó voz':event.error==='network'?'Servicio de voz no disponible':'Error de voz: '+event.error;setVoiceState(false,desc+'. Puedes continuar escribiendo.');};
+  recog.onend=()=>{if(countVoiceRecognizer===recog){countVoiceRecognizer=null;if(countVoiceListening)setVoiceState(false,'Dictado terminado. Revisa los campos antes de contar.');}};
+  try{recog.start();setVoiceState(true,'Escuchando… di «SKU 21447, unidades 3, cajas 2, estibas 1».');}
+  catch(e){countVoiceRecognizer=null;setVoiceState(false,'No se pudo iniciar el micrófono: '+e.message);}
+ });
+}
+
+
+})();
+</script></body></html>
