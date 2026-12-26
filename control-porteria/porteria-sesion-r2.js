@@ -157,6 +157,11 @@ async function check(){
   if(ending||g!==generation||credential!==current)return;
   if(r.error||typeof r.data?.can_view!=='boolean')return; // red / respuesta no válida: conservar sesión
   if(r.data.can_view===false){void end({reason:'Sesión finalizada: el usuario, PIN o permiso de acceso cambió.'});return}
+  if(typeof rights!=='undefined'&&typeof applyPorteriaRights==='function'&&!document.getElementById('main')?.hidden&&
+     (rights.can_edit!==r.data.can_edit||rights.is_admin!==r.data.is_admin)){
+    applyPorteriaRights(r.data);
+    if(typeof refresh==='function')void refresh();
+  }
   if(isPin(current)){
    if(document.getElementById('main')?.hidden&&!document.getElementById('pin')?.value&&typeof login==='function')await login();
    else if(!issuing&&Date.now()-lastAttempt>=12000)void issue(current);
