@@ -322,6 +322,7 @@ body.focus-count .skuKeyboardTools{min-width:0}
   <label>Familia (FLIA)<select id="historyFamily"><option value="TODOS">Todas las familias</option></select></label>
   <button type="button" id="historySearch">↻ Consultar cierres</button>
   <button type="button" class="secondary" id="historyDownload">⬇ Descargar comparativo Excel</button>
+  <button type="button" class="danger hidden" id="historyClear" title="Eliminar todos los cierres históricos, sin borrar los conteos actuales">🗑 BORRAR SEGUIMIENTO</button>
  </div>
  <p class="status" id="historyStatus" role="status"></p>
  <div class="history-table-wrap"><table class="history-table"><thead id="historyHead"></thead><tbody id="historyRows"></tbody></table></div>
@@ -401,7 +402,7 @@ let zexiData=[],partidasData=[];
 let opsHistorySaving=false,masterBusy=false;
 let opsExcel={admin:false,can_upload:false,can_delete:false,batches:{}},opsExcelReady=false,opsExcelProblem='',opsFetchVersion=0,opsBusy=false,opsUsers=[];
 const OPS_HEADERS=['SKU','DESCRIPCION','CANT UNDS','CANT CAJ','UNDS X CAJ','CANT EST','UNDS X EST','TOTAL UNIDADES','NOVEDAD'];
-let historyRecords=[],historyLoaded=false,historyBusy=false,historyRenderRows=[],historyRenderPeriods=[];
+let historyRecords=[],historyLoaded=false,historyBusy=false,historyClearing=false,historyRenderRows=[],historyRenderPeriods=[];
 const focusRequested=new URLSearchParams(location.search).get('modo')==='conteo';
 const prefersMobile=window.matchMedia('(max-width: 700px) and (pointer: coarse)').matches;
 let focusCounting=focusRequested||prefersMobile;
@@ -493,7 +494,7 @@ function renewInventoryLogin(message='Ingresa tu PIN de Inventario para revalida
 }
 function isInventoryPermissionError(e){return /sin permiso para inventario|pin sin permiso|pin inválido/i.test(String(e?.message||e||''));}
 
-async function enter(candidate){const btn=$('enter');btn.disabled=true;$('loginError').textContent='Verificando autorización…';try{const {data,error}=await sb.rpc('ct_inventory_can_access',{p_pin:candidate});if(error)throw error;if(data!==true)throw Error('PIN sin permiso para el tablero o inválido. Si tienes permiso Solo conteo, utiliza el enlace exclusivo.');pin=candidate;$('pin').value='';await load();window.ctNavigationSession?.save(candidate);try{isInventoryAdmin=(await rpc('ct_inventory_count_is_admin',{}))===true;}catch(_){isInventoryAdmin=false;}$('clearAllCounts').classList.toggle('hidden',!isInventoryAdmin);$('dailyAdjustToggle').classList.toggle('hidden',!isInventoryAdmin);$('dailySaveHistory').classList.toggle('hidden',!isInventoryAdmin);$('loginPanel').classList.add('hidden');$('inventoryPanel').classList.remove('hidden');if(focusCounting){section='CONTEOS';subsection='PET';configureCountViewport(true);document.body.classList.add('focus-count')}render();adjustCountViewport();startCountSync();if(focusCounting){try{$('countSku').focus({preventScroll:true});}catch(_){/* El usuario puede tocar SKU para abrir el teclado */}}}catch(e){pin='';if(window.parent===window)window.ctNavigationSession?.clear?.();$('loginError').textContent='No se pudo ingresar: '+(e.message||'Verifica permiso e instalación SQL')}finally{btn.disabled=false}}
+async function enter(candidate){const btn=$('enter');btn.disabled=true;$('loginError').textContent='Verificando autorización…';try{const {data,error}=await sb.rpc('ct_inventory_can_access',{p_pin:candidate});if(error)throw error;if(data!==true)throw Error('PIN sin permiso para el tablero o inválido. Si tienes permiso Solo conteo, utiliza el enlace exclusivo.');pin=candidate;$('pin').value='';await load();window.ctNavigationSession?.save(candidate);try{isInventoryAdmin=(await rpc('ct_inventory_count_is_admin',{}))===true;}catch(_){isInventoryAdmin=false;}$('clearAllCounts').classList.toggle('hidden',!isInventoryAdmin);$('dailyAdjustToggle').classList.toggle('hidden',!isInventoryAdmin);$('dailySaveHistory').classList.toggle('hidden',!isInventoryAdmin);syncHistoryClearButton();$('loginPanel').classList.add('hidden');$('inventoryPanel').classList.remove('hidden');if(focusCounting){section='CONTEOS';subsection='PET';configureCountViewport(true);document.body.classList.add('focus-count')}render();adjustCountViewport();startCountSync();if(focusCounting){try{$('countSku').focus({preventScroll:true});}catch(_){/* El usuario puede tocar SKU para abrir el teclado */}}}catch(e){pin='';if(window.parent===window)window.ctNavigationSession?.clear?.();$('loginError').textContent='No se pudo ingresar: '+(e.message||'Verifica permiso e instalación SQL')}finally{btn.disabled=false}}
 async function load(){
  const [data,counts,ext]=await Promise.all([rpc('ct_inventory_rows_list',{}),rpc('ct_inventory_counts_list',{}),rpc('ct_inventory_external_list',{}),fetchOpsExcel()]);
  rows=Array.isArray(data)?data:[];countSummaries=Array.isArray(counts)?counts:[];
@@ -537,14 +538,14 @@ function startCountSync(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&pin)syncCountSummaries(true)});
 window.addEventListener('online',()=>{if(pin)syncCountSummaries(true)});
-function selectTab(tab,sub){stopCountVoice();$('opsFile').value='';$('opsRights').classList.add('hidden');opsMessage('');if($('externalFile'))$('externalFile').value='';section=tab;if(tab===CENTRAL||tab==='ZEXI'||tab==='PARTIDAS'||tab==='BD')status('');subsection=tab==='CONTEOS'?(sub||subsection||'PET'):'';$('search').value='';clearCountForm();render();}
+function selectTab(tab,sub){stopCountVoice();$('opsFile').value='';$('opsRights').classList.add('hidden');opsMessage('');if($('externalFile'))$('externalFile').value='';section=tab;if(tab==='SEGUIMIENTO')historyLoaded=false;if(tab===CENTRAL||tab==='ZEXI'||tab==='PARTIDAS'||tab==='BD')status('');subsection=tab==='CONTEOS'?(sub||subsection||'PET'):'';$('search').value='';clearCountForm();render();}
 function renderTabs(){const bar=$('mainTabs');bar.replaceChildren();for(const t of TABS){if(!visible.has(t))continue;const b=mk('button','tab'+(section===t?' active':''),t);b.type='button';b.addEventListener('click',()=>selectTab(t));bar.append(b)}const vs=$('visibilityOptions');vs.replaceChildren();for(const t of TABS){const lab=mk('label'),cb=mk('input');cb.type='checkbox';cb.checked=visible.has(t);cb.addEventListener('change',()=>{if(cb.checked)visible.add(t);else if(visible.size>1)visible.delete(t);else{cb.checked=true;status('Debe permanecer visible al menos una pestaña.',true);return}if(!visible.has(section))section=[...visible][0];render()});lab.append(cb,document.createTextNode(' '+t));vs.append(lab)}
 const sbBar=$('conteosTabs');sbBar.classList.toggle('hidden',section!=='CONTEOS');sbBar.replaceChildren();if(section==='CONTEOS')for(const t of COUNT_TYPES){const b=mk('button','tab sub'+(subsection===t?' active':''),t);b.type='button';b.addEventListener('click',()=>selectTab('CONTEOS',t));sbBar.append(b)}}
 function render(){
  renderTabs();renderFocusTabs();
  const isOperation=OPS.includes(section),isCentral=section===CENTRAL,isCount=section==='CONTEOS', isDaily=section==='RESUMEN CONTEO DEL DIA',isHistory=section==='SEGUIMIENTO',isBD=section==='BD',isExternal=section==='ZEXI'||section==='PARTIDAS';
  $('externalPanel').classList.toggle('hidden',!isExternal);if(isExternal)renderExternal();
- $('dailyPanel').classList.toggle('hidden',!isDaily);$('historyPanel').classList.toggle('hidden',!isHistory);if(isHistory){renderHistory();if(!historyLoaded&&!historyBusy)loadHistory();}
+ $('dailyPanel').classList.toggle('hidden',!isDaily);$('historyPanel').classList.toggle('hidden',!isHistory);if(isHistory){syncHistoryClearButton();renderHistory();if(!historyLoaded&&!historyBusy&&!historyClearing)loadHistory();}
  $('countsWorkspace').classList.toggle('hidden',!isCount);$('countAllDownload').classList.toggle('hidden',!isCount||focusCounting);$('countOnlyPermissions').classList.toggle('hidden',!isInventoryAdmin||!isCount||focusCounting);if(!isCount||focusCounting||!isInventoryAdmin)$('countOnlyPanel').classList.add('hidden');
  $('addRow').classList.toggle('hidden',isOperation||isCentral||isCount||isDaily||isHistory||isBD||isExternal);
  $('downloadCurrent').classList.toggle('hidden',isCentral||isCount||isDaily||isHistory||isBD||isExternal);
@@ -1169,7 +1170,7 @@ function syncHistoryFamilies(){
 }
 async function saveDailyHistory(){
  if(!isInventoryAdmin){status('Solo el administrador puede guardar cierres históricos.',true);return;}
- if(historyBusy||opsHistorySaving)return;
+ if(historyBusy||historyClearing||opsHistorySaving)return;
  const problem=dailyDataProblem(filteredDailyData());if(!opsExcelReady||problem){status(problem||'Verifica el cargue Excel y la BD antes de guardar el cierre.',true);return;}
  const selected=filteredDailyData();
  if(!selected.length){status('No hay SKU de ZEXI para guardar en esta familia.',true);return;}
@@ -1191,19 +1192,52 @@ async function saveDailyHistory(){
   const saved=await rpc('ct_inventory_history_save',{p_family:f,p_rows:payload});
   status('Cierre histórico guardado: '+saved.count+' SKU · '+saved.snapshot_date+'.');
   historyLoaded=false;
- }catch(e){status('No se pudo guardar el seguimiento: '+e.message,true)}finally{opsHistorySaving=false;btn.disabled=!opsExcelReady||!!dailyDataProblem(filteredDailyData());}
+ }catch(e){status('No se pudo guardar el seguimiento: '+e.message,true)}finally{opsHistorySaving=false;btn.disabled=!opsExcelReady||!!dailyDataProblem(filteredDailyData());syncHistoryClearButton();}
 }
 async function loadHistory(){
- if(historyBusy||!pin)return;
+ if(historyBusy||historyClearing||!pin)return;
  const from=$('historyFrom').value,to=$('historyTo').value;
  if(!from||!to||from>to){historySetMessage('Selecciona un intervalo de fechas válido.',true);return;}
- historyBusy=true;$('historySearch').disabled=true;
+ const session=pin;historyBusy=true;$('historySearch').disabled=true;syncHistoryClearButton();
  try{
   const result=await rpc('ct_inventory_history_list',{p_from_date:from,p_to_date:to,p_family:'TODOS'});
+  if(session!==pin)return;
   historyRecords=Array.isArray(result)?result:[];historyLoaded=true;
-  syncHistoryFamilies();renderHistory();
+  syncHistoryFamilies();renderHistory();if(section==='SEGUIMIENTO')$('sectionCount').textContent=historyRecords.length+' SKU';
   historySetMessage('Se consultaron '+historyRecords.length+' registros históricos.');
- }catch(e){historySetMessage('No se pudo consultar el seguimiento: '+e.message,true)}finally{historyBusy=false;$('historySearch').disabled=false;}
+ }catch(e){historySetMessage('No se pudo consultar el seguimiento: '+e.message,true)}finally{historyBusy=false;$('historySearch').disabled=false;syncHistoryClearButton();}
+}
+function syncHistoryClearButton(){
+ const btn=$('historyClear');
+ btn.classList.toggle('hidden',!isInventoryAdmin||!pin);
+ btn.disabled=historyBusy||historyClearing||opsHistorySaving;
+}
+function resetHistoryAfterClear(){
+ historyRecords=[];historyLoaded=true;historyRenderRows=[];historyRenderPeriods=[];
+ renderHistory();
+ if(section==='SEGUIMIENTO')$('sectionCount').textContent='0 SKU';
+}
+async function clearHistory(){
+ if(!pin||!isInventoryAdmin||section!=='SEGUIMIENTO'||historyBusy||historyClearing||opsHistorySaving)return;
+ const session=pin;historyClearing=true;syncHistoryClearButton();$('historySearch').disabled=true;
+ try{
+  const preview=await rpc('ct_inventory_history_clear_preview_v32',{});
+  if(session!==pin)return;
+  if(!preview||!Number.isSafeInteger(preview.snapshots)||!Number.isSafeInteger(preview.rows)||typeof preview.token!=='string')throw Error('Respuesta de consulta previa no válida.');
+  if(!preview.snapshots&&!preview.rows){resetHistoryAfterClear();historySetMessage('No hay cierres históricos para borrar.');return;}
+  if(!confirm('¿Eliminar TODOS los cierres de SEGUIMIENTO?\n'+preview.snapshots+' cierres · '+preview.rows+' registros de SKU.\nIncluye todas las fechas y familias, no solo los filtros visibles.\nSe conservarán los conteos actuales, BD, ZEXI, PARTIDAS y las demás pestañas.'))return;
+  const confirmation=prompt('Para confirmar, escribe BORRAR SEGUIMIENTO');
+  if(confirmation!=='BORRAR SEGUIMIENTO'){historySetMessage('Borrado cancelado.');return;}
+  if(session!==pin)return;
+  const result=await rpc('ct_inventory_history_clear_v32',{p_token:preview.token,p_confirmation:confirmation});
+  if(session!==pin)return;
+  resetHistoryAfterClear();
+  historySetMessage('Seguimiento eliminado: '+result.snapshots+' cierres y '+result.rows+' registros. Respaldo conservado en Supabase.');
+ }catch(e){
+  if(session===pin){historyLoaded=false;historySetMessage('No se pudo confirmar el borrado: '+e.message+'. Consulta los cierres antes de reintentar.',true);}
+ }finally{
+  historyClearing=false;$('historySearch').disabled=historyBusy;syncHistoryClearButton();
+ }
 }
 function historyPeriodKey(date,mode){
  if(mode==='dia')return date;
@@ -1248,6 +1282,7 @@ $('historySearch').addEventListener('click',loadHistory);
 $('historyPeriod').addEventListener('change',renderHistory);
 $('historyFamily').addEventListener('change',renderHistory);
 $('historyDownload').addEventListener('click',downloadHistory);
+$('historyClear').addEventListener('click',clearHistory);
 initializeHistoryDates();
 
 $('dailyFamily').addEventListener('change',renderDaily);$('dailyAdjustToggle').addEventListener('click',()=>{if(!isInventoryAdmin)return;adjustMode=!adjustMode;$('dailyAdjustToggle').textContent=adjustMode?'✕ Terminar ajustes':'✏️ AJUSTAR CONTEOS';$('dailyAdjustHint').classList.toggle('hidden',!adjustMode);renderDaily()});$('dailyDownload').addEventListener('click',downloadDaily);
