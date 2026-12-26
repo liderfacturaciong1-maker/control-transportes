@@ -35,3 +35,12 @@
 #ctReportDialog .ctReportEmpty{text-align:center;color:#a5bcc9;padding:24px}
 #ctReportDialog [hidden]{display:none!important}
 @media(max-width:560px){#ctReportDialog{width:calc(100% - 12px);max-height:95dvh}#ctReportDialog .ctReportTop,#ctReportDialog .ctReportBody{padding:12px}#ctReportDialog h2{font-size:17px}#ctReportDialog .ctReportScroll{max-height:40vh}#ctReportDialog th,#ctReportDialog td{padding:9px 4px;font-size:11px}#ctReportDialog .ctReportSelect{width:32px}#ctReportDialog button{font-size:12px;padding:7px 9px}}
+
+/* R2: filtros responsivos, aislados del resto de Control Portería. */
+#ctReportDialog .ctReportFilters{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap;padding:10px 12px;background:#10212d;border:1px solid #395564;border-radius:11px}
+#ctReportDialog .ctReportFilters label{display:grid;gap:5px;font-weight:650;font-size:12px;color:#b9d0de;min-width:133px;flex:1}
+#ctReportDialog .ctReportFilters select,#ctReportDialog .ctReportFilters input[type=date]{width:100%;min-width:0;height:39px;color:#edf5fa;background:#0d1c26;border:1px solid #47616e;border-radius:8px;padding:7px 8px;font:inherit;font-size:13px;color-scheme:dark}
+#ctReportDialog .ctReportFilters button{min-height:39px;flex:0 0 auto}
+#ctReportDialog .ctReportFilterHint{margin:-6px 0 0;color:#a9c4d4;font-size:12px;min-height:1.3em}
+#ctReportDialog .ctReportFilterHint[data-error=true]{color:#ffb0af}
+@media(max-width:560px){#ctReportDialog .ctReportFilters{padding:9px;gap:7px}#ctReportDialog .ctReportFilters label{min-width:125px}#ctReportDialog .ctReportFilters button{flex:1 0 auto}}
