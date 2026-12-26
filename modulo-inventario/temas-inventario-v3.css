@@ -66,14 +66,18 @@
 :root[data-theme] #inventoryPanel .dailyWrap td.daily-negative-v3{background-color:#a71926;color:white!important;animation:inventoryNegPulse 1.8s ease-in-out infinite alternate}
 @keyframes inventoryNegPulse{0%{background-color:#a71926}100%{background-color:#e42836}}
 @media(prefers-reduced-motion:reduce){:root[data-theme] #inventoryPanel .dailyWrap td.daily-negative-v3{animation:none}}
+/* V3.1: restituye la tabla panorámica de V2 sin desplazamiento horizontal. */
 @media(min-width:901px){
- #inventoryPanel .dailyWrap{overflow-x:auto;max-height:75vh}
- #inventoryPanel .dailyWrap table{width:100%!important;min-width:var(--daily-width,2400px)!important;table-layout:fixed;font-size:12px}
- #inventoryPanel .dailyWrap th,#inventoryPanel .dailyWrap td{max-width:none;width:auto!important;min-width:0!important;padding:10px 7px;overflow-wrap:normal;word-break:normal}
- #inventoryPanel .dailyWrap td:not([data-column-index="1"]){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- #inventoryPanel .dailyWrap td[data-column-index="1"]{white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-size:12px}
- #inventoryPanel .dailyWrap th[data-column-index="0"],#inventoryPanel .dailyWrap td[data-column-index="0"]{position:sticky;left:0;z-index:2;background:var(--surface);color:var(--ink);border-right:1px solid var(--line)}
- #inventoryPanel .dailyWrap th[data-column-index="0"]{z-index:4;background:var(--header);color:#fff}
+ #inventoryPanel .dailyWrap{width:100%;max-width:100%;overflow-x:hidden;overflow-y:auto;max-height:75vh}
+ #inventoryPanel .dailyWrap table{width:100%!important;min-width:0!important;table-layout:fixed;font-size:clamp(9px,.72vw,12px)}
+ #inventoryPanel .dailyWrap th,#inventoryPanel .dailyWrap td{width:auto!important;min-width:0!important;max-width:0;padding:9px 3px;text-align:center!important;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+ #inventoryPanel .dailyWrap th.daily-colhead{padding:6px 2px}
+ #inventoryPanel .dailyWrap th.daily-colhead span{font-size:clamp(8px,.68vw,11px);line-height:1.2;white-space:normal!important;overflow-wrap:anywhere}
+ #inventoryPanel .dailyWrap td[data-column-index="1"]{text-align:center!important;font-size:clamp(9px,.70vw,12px);line-height:1.3}
+ #inventoryPanel .dailyWrap td.daily-last-v3{white-space:normal;overflow-wrap:anywhere;text-align:center!important;line-height:1.25}
+ #inventoryPanel .dailyWrap th[data-column-index="0"]{position:sticky;top:0;left:auto;z-index:1;background:var(--header);color:#fff}
+ #inventoryPanel .dailyWrap td[data-column-index="0"]{position:static;left:auto}
+ #inventoryPanel .dailyWrap .daily-eye{min-height:22px;padding:2px 4px;margin:0 auto 4px;max-width:100%;font-size:11px}
 }
 @media(max-width:900px){
  #inventoryPanel .dailyWrap colgroup{display:none}
