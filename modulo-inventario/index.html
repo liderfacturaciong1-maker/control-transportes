@@ -268,15 +268,22 @@ body.focus-count .skuKeyboardTools{min-width:0}
 .opsExcel .opsTag{font-size:11px;font-weight:700;padding:4px 7px;border-radius:5px;background:#e3f2fb;color:#174e73;display:inline-block;white-space:nowrap}
 #opsManualTitle{margin:16px 0 8px;color:#174e73;font-size:16px}
 #opsDailyWarning{padding:10px;background:#fff0df;color:#933c06;border-radius:8px;font-weight:700;font-size:13px}
-</style><link rel="stylesheet" href="../ct-acceso-tactil.css?v=1"></head><body>
-<header><div><h1>📒 Módulo Inventario</h1><small>CD Girardota · Control por SKU</small></div><a href="../index.html">← Control de Transportes</a></header>
-<main><section class="card login" id="loginPanel"><div class="emoji">📒🔢</div><h2>Acceso a Inventario</h2><p>Ingresa con tu PIN de Control de Transportes. El contenido se consulta y guarda en Supabase únicamente con permiso.</p><form id="inventoryLogin"><label for="pin">PIN personal</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]{1,8}" required><button id="enter" type="submit">🔓 Ingresar</button><p id="loginError" class="error" role="alert"></p></form></section>
+</style>
+<link rel="stylesheet" href="temas-inventario-v3.css?v=3"><script src="temas-inventario-v3.js?v=3"></script><link rel="stylesheet" href="../ct-acceso-tactil.css?v=1"></head><body>
+<header><div><h1>📒 Módulo Inventario</h1><small>CD Girardota · Control por SKU</small></div><div class="header-v3-actions"><label class="theme-picker">Tema <select data-theme-picker aria-label="Tema visual"><option value="oscuro">Oscuro</option><option value="claro">Claro</option><option value="grafito">Grafito</option></select></label><a href="../index.html">← Control de Transportes</a></div></header>
+<main><section class="card login" id="loginPanel"><div class="emoji">📒🔢</div><h2>Acceso a Inventario</h2><p>Ingresa con tu PIN de Control de Transportes. El contenido se consulta y guarda en Supabase únicamente con permiso.</p><form id="inventoryLogin"><label for="pin">PIN personal</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]{1,8}" required><button id="enter" type="submit">🔓 Ingresar</button><p id="loginError" class="error" role="alert"></p></form><a class="count-link" href="conteo.html">Acceso exclusivo · Solo conteo</a></section>
 <section id="inventoryPanel" class="hidden"><div id="focusHead" class="focusHead" aria-label="Modo conteo rápido"><div class="focusHeadTop"><div><div class="focusTitle">📒 Conteo rápido</div><small>Inventario · CD Girardota</small></div><button type="button" id="focusExit" class="secondary focusExit">Ver tablero completo</button></div><nav id="focusTabs" class="focusTabs" aria-label="Seleccionar tipo de conteo"></nav></div><div class="toolbar"><span class="caption">📋 Seguimiento de inventario por operación</span><div class="actions"><button class="secondary" id="toggleVisibility" type="button">👁 Mostrar/ocultar pestañas</button><button class="secondary" id="collapseTabs" type="button">▴ Ocultar barra</button><button class="focusModeBtn" id="focusEnter" type="button">📱 Modo conteo</button><button class="outline" id="refresh" type="button">↻ Actualizar</button><button class="secondary" id="renewInventoryLogin" type="button">🔐 Revalidar acceso</button><button class="danger" id="exit" type="button">Salir</button></div></div>
 <div id="visibility" class="visibility hidden"><strong>Selecciona qué pestañas quieres ver:</strong><div id="visibilityOptions"></div><p class="hint">Este ajuste modifica solo tu vista; no elimina los datos ni cambia los permisos.</p></div>
 <nav id="mainTabs" class="tabbar" aria-label="Secciones de Inventario"></nav>
 <div class="card"><div class="sectionhead"><div><h2 id="sectionTitle">PFN</h2><p class="hint" id="sectionHint">Registros organizados por SKU</p></div><div class="pills"><span class="pill" id="sectionCount">0 registros</span><span class="pill" id="syncInfo">Base compartida</span></div></div>
 <div id="conteosTabs" class="subbar hidden" aria-label="Tipos de conteo"></div>
-<div id="countAllDownload" class="countsTop hidden"><button type="button" id="downloadAllCounts" class="completeDownload">⬇ DESCARGA COMPLETA · PET / LATA / TW / RN</button></div>
+<div id="countAllDownload" class="countsTop hidden"><a class="count-link" href="conteo.html" target="_blank" rel="noopener">↗ Abrir modo Solo conteo</a><button id="copyCountLink" class="secondary" type="button">Copiar enlace</button><button id="countOnlyPermissions" class="secondary hidden" type="button">Permisos Solo conteo</button><button type="button" id="downloadAllCounts" class="completeDownload">⬇ DESCARGA COMPLETA · PET / LATA / TW / RN</button></div>
+<section id="countOnlyPanel" class="count-permission-panel hidden" aria-label="Permiso exclusivo de conteo">
+<h3 style="margin:0 0 10px">Permisos · Solo conteo</h3>
+<div class="permission-tools"><label for="countOnlyUser">Usuario</label><select id="countOnlyUser"></select><label><input id="countOnlyFlag" type="checkbox"> Solo conteo</label><button id="countOnlySave" type="button">Guardar permiso</button><button id="countOnlyClose" class="secondary" type="button">Cerrar</button></div>
+<p class="hint">Al habilitar Solo conteo, este usuario entra por el enlace exclusivo y pierde acceso al tablero completo de Inventarios. Al deshabilitarlo, recupera únicamente los permisos que tenía antes. Los administradores conservan el acceso.</p>
+<p id="countOnlyMessage" role="status" class="status"></p>
+</section>
 <div id="countsWorkspace" class="countsLayout hidden">
   <section class="countsBox" aria-label="Ingreso de conteos"><h3>🔢 Registrar conteo · <span id="activeCountType">PET</span></h3>
     <form id="countEntryForm" class="countForm">
@@ -325,7 +332,7 @@ body.focus-count .skuKeyboardTools{min-width:0}
  <p id="externalHelp" class="hint"></p><div id="externalPreview" class="wrap external-wrap"></div>
 </section>
 <section id="opsExcelPanel" class="opsExcel hidden" aria-label="Cargue diario de archivo Excel">
- <div class="opsHead"><h3>📁 Cargue diario Excel · <span id="opsExcelSection"></span></h3><button type="button" id="opsPermissions" class="secondary hidden">Permisos de cargue y eliminación</button></div>
+ <div class="opsHead"><h3><span id="opsExcelSection"></span></h3><button type="button" id="opsPermissions" class="secondary hidden">Permisos de cargue y eliminación</button></div>
  <p class="hint" id="opsExcelHint">Los registros del Excel y los manuales se conservan por separado y se suman por SKU. Para actualizar una pestaña, elimina únicamente su archivo anterior y carga el nuevo. El registro manual se conserva.</p>
  <div id="opsRights" class="opsRights hidden">
   <label for="opsUser">Usuario</label><select id="opsUser"></select>
@@ -335,9 +342,8 @@ body.focus-count .skuKeyboardTools{min-width:0}
   <button type="button" id="opsCloseRights" class="secondary">Cerrar</button>
   <p class="hint">Aplica a las cinco pestañas. El usuario debe tener acceso a Inventario; los administradores tienen ambos permisos.</p>
  </div>
- <div class="opsTools">
+ <div class="opsTools" id="opsFileControls">
   <label for="opsFile">Seleccionar archivo Excel<input type="file" id="opsFile" accept=".xlsx,.xls"></label>
-  <button type="button" id="opsUploadOne">⬆ Cargar esta pestaña</button>
   <button type="button" id="opsUploadAll" class="secondary">⬆ Cargar todas las hojas con datos</button>
   <button type="button" id="opsDelete" class="danger">Eliminar archivo cargado</button>
  </div>
@@ -347,8 +353,6 @@ body.focus-count .skuKeyboardTools{min-width:0}
  <div class="wrap"><table style="min-width:600px"><thead><tr><th>PESTAÑA</th><th>ARCHIVO ACTIVO</th><th>FECHA</th><th>SKU EXCEL</th><th>SKU MANUALES</th></tr></thead><tbody id="opsCentralRows"></tbody></table></div>
  </div>
  <div id="opsDetailView"><div class="opsHead">
-  <div class="opsSwitch"><button type="button" id="opsCombinedView" class="outline" aria-pressed="true">Consolidado manual + Excel</button>
-   <button type="button" id="opsFileView" class="outline" aria-pressed="false">Solo Excel cargado</button></div>
   <span id="opsTotal" class="opsTotal"></span>
  </div>
  <div class="wrap"><table><thead><tr><th>SKU</th><th>DESCRIPCIÓN</th><th>CANT UNDS</th><th>CANT CAJ</th><th>UNDS X CAJ</th><th>CANT EST</th><th>UNDS X EST</th><th>TOTAL UNIDADES</th><th>NOVEDAD</th><th>ORIGEN</th></tr></thead><tbody id="opsExcelRows"></tbody></table></div></div>
@@ -395,7 +399,7 @@ const COUNT_TYPES=['PET','LATA','TW','RN'];
 let countSyncTimer=null,countSyncBusy=false,countSyncOnline=true,countMutationBusy=false,isInventoryAdmin=false,adjustMode=false,adjustTarget=null;
 let zexiData=[],partidasData=[];
 let opsHistorySaving=false,masterBusy=false;
-let opsExcel={admin:false,can_upload:false,can_delete:false,batches:{}},opsExcelReady=false,opsExcelProblem='',opsFetchVersion=0,opsBusy=false,opsView='combined',opsUsers=[];
+let opsExcel={admin:false,can_upload:false,can_delete:false,batches:{}},opsExcelReady=false,opsExcelProblem='',opsFetchVersion=0,opsBusy=false,opsUsers=[];
 const OPS_HEADERS=['SKU','DESCRIPCION','CANT UNDS','CANT CAJ','UNDS X CAJ','CANT EST','UNDS X EST','TOTAL UNIDADES','NOVEDAD'];
 let historyRecords=[],historyLoaded=false,historyBusy=false,historyRenderRows=[],historyRenderPeriods=[];
 const focusRequested=new URLSearchParams(location.search).get('modo')==='conteo';
@@ -464,7 +468,7 @@ applyKeyboardPreference();
 function setFocusMode(on){if(!on)stopCountVoice();focusCounting=!!on;configureCountViewport(focusCounting);document.body.classList.toggle('focus-count',focusCounting);if(focusCounting&&section!=='CONTEOS')selectTab('CONTEOS',subsection||'PET');else render();window.scrollTo({top:0,behavior:'instant'});adjustCountViewport();if(on){try{$('countSku').focus({preventScroll:true});}catch(_){$('countSku').focus();}adjustCountViewport();}}
 function renderFocusTabs(){const bar=$('focusTabs');bar.replaceChildren();for(const t of COUNT_TYPES){const b=mk('button',subsection===t?'active':'',t);b.type='button';b.setAttribute('aria-pressed',String(subsection===t));b.addEventListener('click',()=>{selectTab('CONTEOS',t);window.scrollTo({top:0,behavior:'instant'});});bar.append(b);}}
 let sb, pin='', section='PFN',subsection='', rows=[], countSummaries=[], saving=false, visible=new Set(TABS);
-const status=(message,bad=false)=>{const e=$('status');e.textContent=message;e.style.color=bad?'#a82626':'#176193'};
+const status=(message,bad=false)=>{const e=$('status');e.textContent=message;e.dataset.error=String(bad);};
 const key=(sect,sub='')=>sect+'|'+sub;
 const currentKey=()=>key(section,section==='CONTEOS'?subsection:'');
 const normalizeSku=s=>String(s??'').trim().toUpperCase();
@@ -481,7 +485,7 @@ try{const cfg=window.APP_CONFIG||{};if(!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY
 async function rpc(name,args){const {data,error}=await sb.rpc(name,{p_pin:pin,...args});if(error)throw Error(error.message||'Error de conexión');return data}
 // Reautenticación ante PIN caducado o sesión heredada de otro módulo.
 function renewInventoryLogin(message='Ingresa tu PIN de Inventario para revalidar el acceso.'){
- stopCountSync(); pin=''; opsFetchVersion++;opsExcelReady=false;opsExcel={admin:false,can_upload:false,can_delete:false,batches:{}};$('opsRights').classList.add('hidden'); window.ctNavigationSession?.clear?.();
+ stopCountSync(); pin=''; rows=[];countSummaries=[];zexiData=[];partidasData=[];historyRecords=[];historyLoaded=false;opsFetchVersion++;opsExcelReady=false;opsExcel={admin:false,can_upload:false,can_delete:false,batches:{}};$('opsRights').classList.add('hidden'); window.ctNavigationSession?.clear?.();
  $('inventoryPanel').classList.add('hidden'); $('loginPanel').classList.remove('hidden');
  document.body.classList.remove('focus-count','keyboard-open');
  $('loginError').textContent=message;
@@ -489,7 +493,7 @@ function renewInventoryLogin(message='Ingresa tu PIN de Inventario para revalida
 }
 function isInventoryPermissionError(e){return /sin permiso para inventario|pin sin permiso|pin inválido/i.test(String(e?.message||e||''));}
 
-async function enter(candidate){const btn=$('enter');btn.disabled=true;$('loginError').textContent='Verificando autorización…';try{const {data,error}=await sb.rpc('ct_inventory_can_access',{p_pin:candidate});if(error)throw error;if(data!==true)throw Error('PIN sin permiso o inválido');pin=candidate;$('pin').value='';await load();window.ctNavigationSession?.save(candidate);try{isInventoryAdmin=(await rpc('ct_inventory_count_is_admin',{}))===true;}catch(_){isInventoryAdmin=false;}$('clearAllCounts').classList.toggle('hidden',!isInventoryAdmin);$('dailyAdjustToggle').classList.toggle('hidden',!isInventoryAdmin);$('dailySaveHistory').classList.toggle('hidden',!isInventoryAdmin);$('loginPanel').classList.add('hidden');$('inventoryPanel').classList.remove('hidden');if(focusCounting){section='CONTEOS';subsection='PET';configureCountViewport(true);document.body.classList.add('focus-count')}render();adjustCountViewport();startCountSync();if(focusCounting){try{$('countSku').focus({preventScroll:true});}catch(_){/* El usuario puede tocar SKU para abrir el teclado */}}}catch(e){pin='';if(window.parent===window)window.ctNavigationSession?.clear?.();$('loginError').textContent='No se pudo ingresar: '+(e.message||'Verifica permiso e instalación SQL')}finally{btn.disabled=false}}
+async function enter(candidate){const btn=$('enter');btn.disabled=true;$('loginError').textContent='Verificando autorización…';try{const {data,error}=await sb.rpc('ct_inventory_can_access',{p_pin:candidate});if(error)throw error;if(data!==true)throw Error('PIN sin permiso para el tablero o inválido. Si tienes permiso Solo conteo, utiliza el enlace exclusivo.');pin=candidate;$('pin').value='';await load();window.ctNavigationSession?.save(candidate);try{isInventoryAdmin=(await rpc('ct_inventory_count_is_admin',{}))===true;}catch(_){isInventoryAdmin=false;}$('clearAllCounts').classList.toggle('hidden',!isInventoryAdmin);$('dailyAdjustToggle').classList.toggle('hidden',!isInventoryAdmin);$('dailySaveHistory').classList.toggle('hidden',!isInventoryAdmin);$('loginPanel').classList.add('hidden');$('inventoryPanel').classList.remove('hidden');if(focusCounting){section='CONTEOS';subsection='PET';configureCountViewport(true);document.body.classList.add('focus-count')}render();adjustCountViewport();startCountSync();if(focusCounting){try{$('countSku').focus({preventScroll:true});}catch(_){/* El usuario puede tocar SKU para abrir el teclado */}}}catch(e){pin='';if(window.parent===window)window.ctNavigationSession?.clear?.();$('loginError').textContent='No se pudo ingresar: '+(e.message||'Verifica permiso e instalación SQL')}finally{btn.disabled=false}}
 async function load(){
  const [data,counts,ext]=await Promise.all([rpc('ct_inventory_rows_list',{}),rpc('ct_inventory_counts_list',{}),rpc('ct_inventory_external_list',{}),fetchOpsExcel()]);
  rows=Array.isArray(data)?data:[];countSummaries=Array.isArray(counts)?counts:[];
@@ -517,11 +521,12 @@ async function syncCountSummaries(force=false){
  if(opsChanged){if(section==='RESUMEN CONTEO DEL DIA')renderDaily();else if(OPS.includes(section)||section===CENTRAL){renderOpsPanel();if(!$('crossPanel').classList.contains('hidden'))renderCross();}}
  }
   countSyncOnline=true;
-  $('syncInfo').textContent='● Conteos sincronizados · aprox. 3 s';
+  $('syncInfo').textContent='● Conteos sincronizados · aprox. 3 s';$('syncInfo').dataset.error='false';
   $('syncInfo').style.color='#177547';
  }catch(e){
+  if(isInventoryPermissionError(e)){renewInventoryLogin('Tu permiso de Inventarios cambió. Ingresa nuevamente o usa el acceso Solo conteo.');return;}
   countSyncOnline=false;
-  $('syncInfo').textContent='● Sin conexión · reintentando';
+  $('syncInfo').textContent='● Sin conexión · reintentando';$('syncInfo').dataset.error='true';
   $('syncInfo').style.color='#ad2a2a';
  }finally{countSyncBusy=false;}
 }
@@ -532,23 +537,23 @@ function startCountSync(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&pin)syncCountSummaries(true)});
 window.addEventListener('online',()=>{if(pin)syncCountSummaries(true)});
-function selectTab(tab,sub){stopCountVoice();$('opsFile').value='';$('opsRights').classList.add('hidden');opsView='combined';opsMessage('');if($('externalFile'))$('externalFile').value='';section=tab;if(tab===CENTRAL||tab==='ZEXI'||tab==='PARTIDAS'||tab==='BD')status('');subsection=tab==='CONTEOS'?(sub||subsection||'PET'):'';$('search').value='';clearCountForm();render();}
+function selectTab(tab,sub){stopCountVoice();$('opsFile').value='';$('opsRights').classList.add('hidden');opsMessage('');if($('externalFile'))$('externalFile').value='';section=tab;if(tab===CENTRAL||tab==='ZEXI'||tab==='PARTIDAS'||tab==='BD')status('');subsection=tab==='CONTEOS'?(sub||subsection||'PET'):'';$('search').value='';clearCountForm();render();}
 function renderTabs(){const bar=$('mainTabs');bar.replaceChildren();for(const t of TABS){if(!visible.has(t))continue;const b=mk('button','tab'+(section===t?' active':''),t);b.type='button';b.addEventListener('click',()=>selectTab(t));bar.append(b)}const vs=$('visibilityOptions');vs.replaceChildren();for(const t of TABS){const lab=mk('label'),cb=mk('input');cb.type='checkbox';cb.checked=visible.has(t);cb.addEventListener('change',()=>{if(cb.checked)visible.add(t);else if(visible.size>1)visible.delete(t);else{cb.checked=true;status('Debe permanecer visible al menos una pestaña.',true);return}if(!visible.has(section))section=[...visible][0];render()});lab.append(cb,document.createTextNode(' '+t));vs.append(lab)}
 const sbBar=$('conteosTabs');sbBar.classList.toggle('hidden',section!=='CONTEOS');sbBar.replaceChildren();if(section==='CONTEOS')for(const t of COUNT_TYPES){const b=mk('button','tab sub'+(subsection===t?' active':''),t);b.type='button';b.addEventListener('click',()=>selectTab('CONTEOS',t));sbBar.append(b)}}
 function render(){
  renderTabs();renderFocusTabs();
- const isCentral=section===CENTRAL,isCount=section==='CONTEOS', isDaily=section==='RESUMEN CONTEO DEL DIA',isHistory=section==='SEGUIMIENTO',isBD=section==='BD',isExternal=section==='ZEXI'||section==='PARTIDAS';
+ const isOperation=OPS.includes(section),isCentral=section===CENTRAL,isCount=section==='CONTEOS', isDaily=section==='RESUMEN CONTEO DEL DIA',isHistory=section==='SEGUIMIENTO',isBD=section==='BD',isExternal=section==='ZEXI'||section==='PARTIDAS';
  $('externalPanel').classList.toggle('hidden',!isExternal);if(isExternal)renderExternal();
  $('dailyPanel').classList.toggle('hidden',!isDaily);$('historyPanel').classList.toggle('hidden',!isHistory);if(isHistory){renderHistory();if(!historyLoaded&&!historyBusy)loadHistory();}
- $('countsWorkspace').classList.toggle('hidden',!isCount);$('countAllDownload').classList.toggle('hidden',!isCount);
- $('addRow').classList.toggle('hidden',isCentral||isCount||isDaily||isHistory||isBD||isExternal);
+ $('countsWorkspace').classList.toggle('hidden',!isCount);$('countAllDownload').classList.toggle('hidden',!isCount||focusCounting);$('countOnlyPermissions').classList.toggle('hidden',!isInventoryAdmin||!isCount||focusCounting);if(!isCount||focusCounting||!isInventoryAdmin)$('countOnlyPanel').classList.add('hidden');
+ $('addRow').classList.toggle('hidden',isOperation||isCentral||isCount||isDaily||isHistory||isBD||isExternal);
  $('downloadCurrent').classList.toggle('hidden',isCentral||isCount||isDaily||isHistory||isBD||isExternal);
  $('bdHint').classList.toggle('hidden',isCentral||isCount||isDaily||isHistory||isExternal);
- document.querySelector('.summary').classList.toggle('hidden',isCentral||isCount||isDaily||isHistory||isExternal);
+ document.querySelector('.summary').classList.toggle('hidden',isOperation||isCentral||isCount||isDaily||isHistory||isExternal);
  document.querySelector('#inventoryPanel .card > .wrap').classList.toggle('hidden',isCentral||isCount||isDaily||isHistory||isExternal);
  $('search').classList.toggle('hidden',isCentral||isDaily||isCount||isHistory||isExternal);
- $('crossToggle').classList.toggle('hidden',isCentral||isDaily||isCount||isHistory||isExternal);
- if(isCount)renderCountSummary();if(isDaily)renderDaily();if(isCentral)$('crossPanel').classList.add('hidden');
+ $('crossToggle').classList.toggle('hidden',isOperation||isCentral||isDaily||isCount||isHistory||isExternal);
+ if(isCount)renderCountSummary();if(isDaily)renderDaily();if(isCentral||isOperation)$('crossPanel').classList.add('hidden');
  $('sectionTitle').textContent=isCount?'CONTEOS · '+subsection:section;
  $('sectionHint').textContent=isCentral?'Carga el Excel Partidas INV una sola vez y distribuye automáticamente sus cinco hojas.':isExternal?(section==='ZEXI'?'Saldo por Material (A) y Total General (H), sin decimales.':'Movimientos firmados por SKU; conversión con Factor (D) y Un x Est (G) de BD.'):isBD?'BD: Código (A), Descripción (B) y Flia (C).':isHistory?'Comparativo por SKU y fecha de los cierres guardados.':isDaily?'Consolidado con todos los SKU de ZEXI, alimentado por los conteos y las cinco pestañas de novedades.':'Registra cantidades adicionales por SKU: cada ingreso se suma al acumulado existente. La descripción se obtiene de BD.';
  $('bdFileTools').classList.toggle('hidden',!isBD);$('uploadBD').disabled=!isInventoryAdmin||masterBusy;$('deleteBD').disabled=!isInventoryAdmin||masterBusy||!rows.some(r=>r.seccion==='BD');$('operationForm').classList.toggle('hidden',!OPS.includes(section));$('operationName').textContent=section;
@@ -627,24 +632,23 @@ function opsConversionProblem(){
  for(const sec of OPS)for(const r of importedOps(sec)){const b=bd.get(r.sku);if(!b||(numerical(r.cantidad)>0&&numerical(b.cantidad_un)<=0)||(numerical(r.ca_cantidad_est)>0&&numerical(b.un_x_est)<=0))return sec+' · SKU '+r.sku+' requiere revisar la BD maestra.';}
  return '';
 }
-function opsMessage(s,bad=false){const el=$('opsMessage');el.textContent=s;el.style.color=bad?'#ab2828':'#195b7c';}
+function opsMessage(s,bad=false){const el=$('opsMessage');el.textContent=s;el.dataset.error=String(bad);}
 function opsFmt(n){return new Intl.NumberFormat('es-CO',{maximumFractionDigits:6}).format(n);}
 function renderOpsPanel(){
  const central=section===CENTRAL;
  if(!OPS.includes(section)&&!central)return;
+ $('opsFileControls').classList.toggle('hidden',!central);$('opsFileInfo').classList.toggle('hidden',!central);$('opsMessage').classList.toggle('hidden',!central);
  $('opsCentralSummary').classList.toggle('hidden',!central);
  $('opsDetailView').classList.toggle('hidden',central);
- $('opsUploadOne').classList.toggle('hidden',central);
- $('opsUploadAll').textContent=central?'⬆ Cargar archivo Partidas INV':'⬆ Cargar todas las hojas con datos';
- $('opsDelete').textContent=central?'Eliminar cargas Excel de las cinco pestañas':'Eliminar archivo cargado';
- $('opsExcelHint').textContent=central?'Selecciona Partidas INV.xlsx con sus cinco hojas. La información se distribuye por pestaña y se suma a los registros manuales. Las hojas sin datos quedan sin carga. Para cargar un nuevo archivo, elimina primero las cargas Excel activas; no se eliminan los registros manuales.':'Los registros del Excel y los manuales se conservan por separado y se suman por SKU. Para actualizar una pestaña, elimina únicamente su archivo anterior y carga el nuevo. El registro manual se conserva.';
+ $('opsUploadAll').textContent='⬆ Cargar archivo Partidas INV';
+ $('opsDelete').textContent='Eliminar cargas Excel de las cinco pestañas';
+ $('opsExcelHint').textContent=central?'Selecciona Partidas INV.xlsx con sus cinco hojas. La información se distribuye por pestaña y se suma a los registros manuales. Las hojas sin datos quedan sin carga. Para cargar un nuevo archivo, elimina primero las cargas Excel activas; no se eliminan los registros manuales.':'Acumulado de las cantidades cargadas desde CARGUE PARTIDAS y de las registradas manualmente. Agrega nuevas cantidades en el formulario inferior.';
  if(central){
   const active=OPS.filter(op=>!!opsExcel.batches?.[op]);
   $('opsExcelSection').textContent='CARGUE PARTIDAS';$('opsPermissions').classList.toggle('hidden',!opsExcelReady||!opsExcel.admin);
   if(!opsExcelReady||!opsExcel.admin)$('opsRights').classList.add('hidden');
   $('opsFile').disabled=opsBusy||!opsExcelReady||!opsExcel.can_upload||active.length>0;
   $('opsUploadAll').disabled=opsBusy||!opsExcelReady||!opsExcel.can_upload||active.length>0;
-  $('opsUploadOne').disabled=true;
   $('opsDelete').disabled=opsBusy||!opsExcelReady||!opsExcel.can_delete||active.length===0;
   const info=$('opsFileInfo');info.style.color=opsExcelReady?'#174e73':'#ab2828';
   info.textContent=opsExcelReady?(active.length?active.length+' de 5 pestañas con archivo activo.':'Listo para cargar el Excel consolidado.'):'No se pudo verificar el estado de las cargas. Actualiza antes de continuar.';
@@ -655,17 +659,15 @@ function renderOpsPanel(){
   }
   $('sectionCount').textContent=active.length+' de 5 hojas con carga';return;
  }
- const batch=opsExcel.batches?.[section],manual=getRows(),all=combinedOps(section),source=opsView==='file'?importedOps(section):all,bd=bdMap();
+ const batch=opsExcel.batches?.[section],manual=getRows(),all=combinedOps(section),source=all,bd=bdMap();
  const term=$('search').value.toLowerCase().trim();
  const visibleRows=source.filter(r=>[r.sku,bd.get(r.sku)?.descripcion,r.descripcion,r.novedad].some(v=>String(v||'').toLowerCase().includes(term)));
- $('opsExcelSection').textContent=section;
- $('opsPermissions').classList.toggle('hidden',!opsExcelReady||!opsExcel.admin);
+ $('opsExcelSection').textContent='ACUMULADO · '+section;
+ $('opsPermissions').classList.add('hidden');$('opsRights').classList.add('hidden');
  if(!opsExcelReady||!opsExcel.admin)$('opsRights').classList.add('hidden');
  $('opsFile').disabled=opsBusy||!opsExcelReady||!opsExcel.can_upload;
- $('opsUploadOne').disabled=opsBusy||!opsExcelReady||!opsExcel.can_upload||!!batch;
  $('opsUploadAll').disabled=opsBusy||!opsExcelReady||!opsExcel.can_upload;
  $('opsDelete').disabled=opsBusy||!opsExcelReady||!opsExcel.can_delete||!batch;
- $('opsCombinedView').setAttribute('aria-pressed',String(opsView==='combined'));$('opsFileView').setAttribute('aria-pressed',String(opsView==='file'));
  const info=$('opsFileInfo');
  if(!opsExcelReady){info.textContent='No se pudo consultar el cargue Excel. '+(opsExcelProblem||'Actualiza la página.')+' Los registros manuales siguen disponibles. Si aún no has instalado el SQL, instálalo primero.';info.style.color='#ab2828';}
  else{info.style.color='#174e73';info.textContent=batch?batch.filename+' · '+String(batch.fecha).split('-').reverse().join('/')+' · '+batch.rows.length+' SKU cargados · '+manual.length+' SKU manuales':'Sin archivo Excel activo · '+manual.length+' SKU manuales';
@@ -680,8 +682,8 @@ function renderOpsPanel(){
   values.forEach((val,i)=>tr.append(mk('td',i>=2&&i<=7?'opnum'+(i===7?' total-num':''):'',typeof val==='number'?opsFmt(val):String(val??''))));
   const td=mk('td');td.append(mk('span','opsTag',r._source));tr.append(td);body.append(tr);
  }
- if(!visibleRows.length){const tr=mk('tr'),td=mk('td','',source.length?'Sin coincidencias.':opsView==='file'?'No hay archivo cargado.':'No hay cantidades registradas.');td.colSpan=10;tr.append(td);body.append(tr);}
- $('opsTotal').textContent=(!opsExcelReady?'Sin verificar · ':invalid?'Revisar BD · ':'')+(invalid?'Total no disponible':'Total unidades: '+opsFmt(total))+(term?' (filtrado)':'');
+ if(!visibleRows.length){const tr=mk('tr'),td=mk('td','',source.length?'Sin coincidencias.':'No hay cantidades registradas.');td.colSpan=10;tr.append(td);body.append(tr);}
+ $('opsTotal').textContent=(!opsExcelReady?'Sin verificar · ':invalid?'Revisar BD · ':'')+visibleRows.length+' SKU · '+(invalid?'Total no disponible':'Total unidades: '+opsFmt(total))+(term?' (filtrado)':'');
  $('sectionCount').textContent=all.length+' SKU';$('metricRows').textContent=all.length;$('metricInBd').textContent=all.filter(r=>bd.has(r.sku)).length;$('metricMissing').textContent=all.filter(r=>!bd.has(r.sku)).length;
 }
 function opsExcelQuantity(value){
@@ -730,6 +732,7 @@ function parseOpsWorkbook(wb,sec,all,requireFive=false){
  return batches;
 }
 async function uploadOpsExcel(all){
+ if(section!==CENTRAL)return;
  if(opsBusy||!opsExcelReady||!opsExcel.can_upload)return;
  const file=$('opsFile').files?.[0],sec=section,session=pin,central=sec===CENTRAL;
  if(!file){opsMessage('Selecciona el Excel de inventarios.',true);return;}
@@ -743,24 +746,12 @@ async function uploadOpsExcel(all){
   if(session!==pin||!confirm('¿Cargar '+file.name+'?\n'+details+'\nSe conservarán todos los registros manuales.'))return;
   const result=await rpc(central?'ct_inv_ops_central_upload_v2':'ct_inv_ops_excel_upload_v1',{p_filename:file.name,p_batches:batches});
   await fetchOpsExcel();if(session!==pin)return;
-  $('opsFile').value='';opsView='combined';opsMessage('Carga guardada: '+result.hojas+' pestaña(s), '+result.sku+' SKU.'+(!opsExcelReady?' Actualiza para volver a consultar.':''));
+  $('opsFile').value='';opsMessage('Carga guardada: '+result.hojas+' pestaña(s), '+result.sku+' SKU.'+(!opsExcelReady?' Actualiza para volver a consultar.':''));
   render();
  }catch(e){if(session===pin){await fetchOpsExcel();opsMessage('No se pudo completar el cargue: '+e.message+'. Verifica el estado antes de reintentar.',true);}}
  finally{opsBusy=false;if(session===pin){if(OPS.includes(section)||section===CENTRAL)renderOpsPanel();else if(section==='RESUMEN CONTEO DEL DIA')renderDaily();}}
 }
-async function deleteOpsExcel(){
- if(section===CENTRAL)return deleteCentralOps();
- const sec=section,batch=opsExcel.batches?.[sec],session=pin;
- if(opsBusy||!opsExcelReady||!opsExcel.can_delete||!batch)return;
- if(!confirm('¿Eliminar el archivo '+batch.filename+' de '+sec+'?\nSolo se eliminarán sus '+batch.rows.length+' SKU importados. Se conservarán los registros manuales, las demás pestañas y los cierres históricos.'))return;
- opsBusy=true;renderOpsPanel();
- try{
-  await rpc('ct_inv_ops_excel_delete_v1',{p_seccion:sec,p_batch_id:batch.id});
-  await fetchOpsExcel();if(session!==pin)return;
-  opsView='combined';opsMessage('Archivo eliminado de '+sec+'. Los registros manuales se conservan.');render();
- }catch(e){if(session===pin){await fetchOpsExcel();opsMessage('No se pudo completar la eliminación: '+e.message,true);}}
- finally{opsBusy=false;if(session===pin){if(OPS.includes(section)||section===CENTRAL)renderOpsPanel();else if(section==='RESUMEN CONTEO DEL DIA')renderDaily();}}
-}
+async function deleteOpsExcel(){if(section===CENTRAL)return deleteCentralOps();}
 async function deleteCentralOps(){
  if(opsBusy||!opsExcelReady||!opsExcel.can_delete)return;
  const session=pin,active=OPS.filter(op=>!!opsExcel.batches?.[op]),expected=Object.fromEntries(active.map(op=>[op,opsExcel.batches[op].id]));
@@ -889,6 +880,9 @@ function renderDaily(){
  warning.textContent=problem||'No se pudo verificar el cargue Excel. Los totales pueden estar incompletos o desactualizados. Actualiza antes de descargar o guardar el cierre.';
  $('dailyDownload').disabled=!ready;$('dailySaveHistory').disabled=!ready||opsHistorySaving;
  const visibleIndices=dailyHeaders.map((_,i)=>i).filter(i=>!hiddenDailyColumns.has(i));
+ const table=$('dailyTable');let colgroup=table.querySelector('colgroup');if(!colgroup){colgroup=mk('colgroup');table.prepend(colgroup);}colgroup.replaceChildren();
+ const widths=visibleIndices.map(i=>i===0?110:i===1?240:i>=19?140:i>=13?120:i>=8?110:105);
+ widths.forEach(w=>{const col=mk('col');col.style.width=w+'px';colgroup.append(col);});table.style.setProperty('--daily-width',widths.reduce((a,b)=>a+b,0)+'px');
  const tr=mk('tr');for(const i of visibleIndices){const th=mk('th','daily-colhead'+(i>=8&&i<=12?' daily-operation-head':'')+(i>=14&&i<=16?' daily-external-head':'')+(i===13?' daily-general-head':'')+(i>=17?' daily-balance-head':''));const eye=mk('button','daily-eye','◉');eye.type='button';eye.title='Ocultar '+dailyHeaders[i];eye.setAttribute('aria-label','Ocultar columna '+dailyHeaders[i]);eye.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.7 2.7"/><path d="M9.9 5.2a10.8 10.8 0 0 1 2.1-.2c5 0 9 4 10 7a13.1 13.1 0 0 1-3.2 4.6M6.5 6.5A13.4 13.4 0 0 0 2 12c1 3 5 7 10 7 1.6 0 3.1-.4 4.4-1"/></svg>';eye.addEventListener('click',()=>toggleDailyColumn(i));th.dataset.columnIndex=String(i);th.append(eye,mk('span','',dailyHeaders[i]));tr.append(th)}
  $('dailyHead').replaceChildren(tr);$('dailyRows').replaceChildren();
  const hiddenBar=$('dailyHiddenColumns');hiddenBar.replaceChildren();if(hiddenDailyColumns.size){hiddenBar.append(mk('span','', 'Mostrar columnas: '));for(const i of [...hiddenDailyColumns].sort((a,b)=>a-b)){const show=mk('button','daily-show','👁 '+dailyHeaders[i]);show.type='button';show.title='Mostrar columna '+dailyHeaders[i];show.addEventListener('click',()=>toggleDailyColumn(i));hiddenBar.append(show)}}
@@ -905,7 +899,8 @@ function renderDaily(){
  $('dailyMissingUnits').textContent=!data.length?'—':formatMissing(totals.units);
  $('dailyMissingBoxes').textContent=totals.missingBoxes||!data.length?'—':formatMissing(totals.boxes);
  $('dailyMissingPallets').textContent=totals.missingPallets||!data.length?'—':formatMissing(totals.pallets);
- for(const item of computedRows){const r=item.row;const values=item.values;const row=mk('tr');for(const i of visibleIndices){const cell=mk('td',(i>=8&&i<=12?'daily-operation ':'')+(i>=14&&i<=16?'daily-external ':'')+(i===13?'daily-general':'')+(i>=17?'daily-balance':''),i>=19?(values[i]===null?'—':formatMissing(values[i])):String(values[i]??''));cell.dataset.colLabel=dailyHeaders[i];cell.dataset.columnIndex=String(i);if(i===0&&adjustMode&&isInventoryAdmin){const candidates=countSummaries.filter(x=>normalizeSku(x.sku)===r.sku);const type=candidates.find(x=>x.subseccion===r.familia)?.subseccion||candidates[0]?.subseccion;if(type){const b=mk('button','adjust-edit','✎ Editar');b.type='button';b.addEventListener('click',()=>openAdjustment('CONTEOS',r.sku,type));cell.append(document.createTextNode(' '),b)}}row.append(cell)}$('dailyRows').append(row)}
+ for(const item of computedRows){const r=item.row;const values=item.values;const row=mk('tr');for(const i of visibleIndices){const value=values[i],negative=i>=19&&typeof value==='number'&&value<0;
+ const cell=mk('td',(i>=8&&i<=12?'daily-operation ':'')+(i>=14&&i<=16?'daily-external ':'')+(i===13?'daily-general ':'')+(i>=17?'daily-balance ':'')+(i>=19?'daily-last-v3 ':'')+(negative?'daily-negative-v3':''),typeof value==='number'?formatMissing(value):(value===null?'—':String(value??'')));if(typeof value==='number')cell.title=String(value);cell.dataset.colLabel=dailyHeaders[i];cell.dataset.columnIndex=String(i);if(i===0&&adjustMode&&isInventoryAdmin){const candidates=countSummaries.filter(x=>normalizeSku(x.sku)===r.sku);const type=candidates.find(x=>x.subseccion===r.familia)?.subseccion||candidates[0]?.subseccion;if(type){const b=mk('button','adjust-edit','✎ Editar');b.type='button';b.addEventListener('click',()=>openAdjustment('CONTEOS',r.sku,type));cell.append(document.createTextNode(' '),b)}}row.append(cell)}$('dailyRows').append(row)}
  if(!data.length){const row=mk('tr'),td=mk('td','daily-empty',zexiData.length?'Sin SKU ZEXI de la familia seleccionada':'Primero carga el archivo en la pestaña ZEXI');td.colSpan=visibleIndices.length;row.append(td);$('dailyRows').append(row)}
 }
 function downloadDaily(){const problem=dailyDataProblem(filteredDailyData());if(!opsExcelReady||problem){status(problem||'No se ha verificado la información de los archivos Excel.',true);return;}const arr=filteredDailyData(),f=$('dailyFamily').value;const partIndex=partidasTotals(),zIndex=new Map(zexiData.map(x=>[normalizeSku(x.sku),x]));const ws=XLSX.utils.aoa_to_sheet([dailyHeaders,...arr.map(r=>dailyValues(r,partIndex,zIndex))]);ws['!cols']=dailyHeaders.map((_,i)=>({wch:i===1?43:18}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'RESUMEN DEL DIA');XLSX.writeFile(wb,'Resumen_Conteo_Del_Dia_'+f+'.xlsx')}
@@ -979,7 +974,7 @@ async function clearMaster(sec){
 function renderCross(){const tbody=$('crossRows');tbody.replaceChildren();const bd=bdMap();const sku=normalizeSku($('search').value),other=[...rows.filter(r=>!OPS.includes(r.seccion)),...combinedOps()].filter(r=>r.seccion!=='BD'&&(!sku||r.sku.toUpperCase().includes(sku)||(r.descripcion||'').toUpperCase().includes(sku))).sort((a,b)=>a.sku.localeCompare(b.sku,'es',{numeric:true}));for(const r of other.slice(0,1500)){const tr=mk('tr'),cells=[r.sku,bd.get(normalizeSku(r.sku))?.descripcion||r.descripcion||'Sin coincidencia BD',r.seccion==='CONTEOS'?'CONTEOS · '+r.subseccion:r.seccion,r.cantidad_un,r.cantidad,r.ca_cantidad_est];for(const v of cells){tr.append(mk('td','',display(v)))}tbody.append(tr)}if(!other.length){const tr=mk('tr'),td=mk('td','', 'Aún no hay registros de otras secciones para cruzar.');td.colSpan=6;tr.append(td);tbody.append(tr)}}
 
 const countInputs=['countUnits','countBoxes','countPallets','countSite'];
-function countReady(){const sku=normalizeSku($('countSku').value),b=bdMap().get(sku),f=familyOf(b?.familia),valid=!!sku&&!!b&&f===subsection;for(const id of countInputs)$(id).disabled=!valid;$('countSubmit').disabled=!valid;const msg=$('countDescription');msg.textContent=!sku?'Ingresa un SKU para habilitar las cantidades.':!b?'SKU no encontrado en BD. Solicita cargarlo en la base.':f!==subsection?'⚠ SKU PERTENECE A LA FAMILIA '+f+'. Selecciona la familia correcta.':'✓ '+(b.descripcion||'SKU válido')+' · '+f;msg.style.color=sku&&(!b||f!==subsection)?'#b3261e':'#286582';}
+function countReady(){const sku=normalizeSku($('countSku').value),b=bdMap().get(sku),f=familyOf(b?.familia),valid=!!sku&&!!b&&f===subsection;for(const id of countInputs)$(id).disabled=!valid;$('countSubmit').disabled=!valid;const msg=$('countDescription');msg.textContent=!sku?'Ingresa un SKU para habilitar las cantidades.':!b?'SKU no encontrado en BD. Solicita cargarlo en la base.':f!==subsection?'⚠ SKU PERTENECE A LA FAMILIA '+f+'. Selecciona la familia correcta.':'✓ '+(b.descripcion||'SKU válido')+' · '+f;msg.dataset.error=String(!!sku&&(!b||f!==subsection));}
 function clearCountForm(){$('countEntryForm').reset();countReady();}
 function currentCountSummary(type=subsection){return countSummaries.filter(r=>r.subseccion===type).sort((a,b)=>String(a.sku).localeCompare(String(b.sku),'es',{numeric:true}));}
 function summaryDescription(r){return bdMap().get(normalizeSku(r.sku))?.descripcion||r.descripcion||'';}
@@ -1015,10 +1010,34 @@ $('adjustForm').addEventListener('submit',async e=>{
  catch(err){$('adjustError').textContent='No se pudo ajustar: '+err.message;}
  finally{btn.disabled=false;}
 });
+let countOnlyUsers=[];
+function countOnlyMessage(msg,bad=false){const el=$('countOnlyMessage');el.textContent=msg;el.dataset.error=String(bad);}
+function showCountOnlyUser(){const user=countOnlyUsers.find(x=>x.id===$('countOnlyUser').value);$('countOnlyFlag').checked=!!user?.count_only;$('countOnlySave').disabled=!user;}
+$('countOnlyPermissions').addEventListener('click',async()=>{
+ if(!isInventoryAdmin)return;
+ try{const data=await rpc('ct_inv_count_users_v3',{});countOnlyUsers=Array.isArray(data)?data:[];const list=$('countOnlyUser');list.replaceChildren();
+ for(const u of countOnlyUsers){const opt=mk('option','',u.name||u.id);opt.value=u.id;list.append(opt);}
+ $('countOnlyPanel').classList.remove('hidden');countOnlyMessage(countOnlyUsers.length?'':'No hay usuarios operativos activos.');showCountOnlyUser();
+ }catch(e){status('No se pudieron consultar permisos Solo conteo: '+e.message,true);}
+});
+$('countOnlyUser').addEventListener('change',showCountOnlyUser);
+$('countOnlyClose').addEventListener('click',()=>$('countOnlyPanel').classList.add('hidden'));
+$('countOnlySave').addEventListener('click',async()=>{
+ if(!isInventoryAdmin)return;const user=countOnlyUsers.find(x=>x.id===$('countOnlyUser').value);if(!user)return;
+ const only=$('countOnlyFlag').checked;
+ if(only&&!confirm('¿Asignar Solo conteo a '+user.name+'? El usuario podrá contar desde el enlace exclusivo, pero no podrá ingresar al tablero completo de Inventarios.')){showCountOnlyUser();return;}
+ if(!only&&user.count_only&&!confirm('¿Retirar el permiso exclusivo de '+user.name+'? Recuperará únicamente sus permisos anteriores de Inventarios.')){showCountOnlyUser();return;}
+ $('countOnlySave').disabled=true;
+ try{await rpc('ct_inv_count_set_only_v3',{p_user:user.id,p_only:only});user.count_only=only;countOnlyMessage('Permiso guardado para '+user.name+'.');}
+ catch(e){countOnlyMessage('No se pudo guardar: '+e.message,true);}
+ finally{showCountOnlyUser();}
+});
+$('copyCountLink').addEventListener('click',async()=>{const link=new URL('conteo.html',location.href).href;try{await navigator.clipboard.writeText(link);status('Enlace exclusivo copiado.');}catch(_){prompt('Copia el enlace exclusivo de conteo:',link);}});
+
 $('focusEnter').addEventListener('click',()=>setFocusMode(true));
 $('focusExit').addEventListener('click',()=>setFocusMode(false));
 
-function opUpdateDesc(){const sku=normalizeSku($('opSku').value),bd=bdMap().get(sku);$('opDescription').textContent=!sku?'Ingresa un SKU para consultar la descripción en BD.':bd?'✓ '+bd.descripcion:'⚠ SKU no encontrado en BD. Carga la BD antes de registrarlo.';$('opDescription').style.color=sku&&!bd?'#b3261e':'#215d7e';$('opSave').disabled=!bd;}
+function opUpdateDesc(){const sku=normalizeSku($('opSku').value),bd=bdMap().get(sku);$('opDescription').textContent=!sku?'Ingresa un SKU para consultar la descripción en BD.':bd?'✓ '+bd.descripcion:'⚠ SKU no encontrado en BD. Carga la BD antes de registrarlo.';$('opDescription').dataset.error=String(!!sku&&!bd);$('opSave').disabled=!bd;}
 $('opSku').addEventListener('input',opUpdateDesc);
 $('operationForm').addEventListener('submit',async e=>{e.preventDefault();if(!OPS.includes(section))return;const sku=normalizeSku($('opSku').value),bd=bdMap().get(sku);if(!bd){status('SKU no encontrado en BD.',true);return;}const parse=id=>{const x=$(id).value.trim().replace(',','.');if(!x)return 0;const n=Number(x);if(!Number.isFinite(n)||n<0||n>1e12)throw Error('Cantidad inválida: '+id);return n;};const btn=$('opSave');try{const und=parse('opUnd'),caj=parse('opCaj'),est=parse('opEst');if(und+caj+est===0)throw Error('Registra al menos una cantidad mayor que cero.');btn.disabled=true;await rpc('ct_inventory_operation_add',{p_seccion:section,p_sku:sku,p_unds:und,p_cajas:caj,p_estibas:est,p_novedad:$('opNovedad').value.trim()});await load();render();$('operationForm').reset();opUpdateDesc();status('Cantidades acumuladas para SKU '+sku+' en '+section+'.');}catch(err){status('No se pudieron guardar las cantidades: '+err.message,true);}finally{btn.disabled=false;}});
 // Voz es opcional y requiere permiso explícito de micrófono.
@@ -1122,11 +1141,8 @@ $('downloadCurrent').addEventListener('click',()=>{if(OPS.includes(section)&&(!o
 $('downloadBD').addEventListener('click',downloadBD);
 $('deleteBD').addEventListener('click',()=>clearMaster('BD'));
 $('externalDelete').addEventListener('click',()=>clearMaster(section));
-$('opsUploadOne').addEventListener('click',()=>uploadOpsExcel(false));
 $('opsUploadAll').addEventListener('click',()=>uploadOpsExcel(true));
 $('opsDelete').addEventListener('click',deleteOpsExcel);
-$('opsCombinedView').addEventListener('click',()=>{opsView='combined';renderOpsPanel()});
-$('opsFileView').addEventListener('click',()=>{opsView='file';renderOpsPanel()});
 $('opsPermissions').addEventListener('click',openOpsRights);
 $('opsCloseRights').addEventListener('click',()=>$('opsRights').classList.add('hidden'));
 $('opsUser').addEventListener('change',showOpsRights);
@@ -1140,7 +1156,7 @@ function initializeHistoryDates(){
  const start=new Date(Date.UTC(yy,mm-1,dd));start.setUTCDate(start.getUTCDate()-30);
  $('historyFrom').value=start.toISOString().slice(0,10);
 }
-function historySetMessage(message,bad=false){const el=$('historyStatus');el.textContent=message;el.style.color=bad?'#ab2828':'#195b7c';}
+function historySetMessage(message,bad=false){const el=$('historyStatus');el.textContent=message;el.dataset.error=String(bad);}
 function syncHistoryFamilies(){
  const sel=$('historyFamily'),old=sel.value||'TODOS';
  const families=[...new Set([...rows.filter(x=>x.seccion==='BD').map(x=>String(x.familia||'').trim().toUpperCase()),...historyRecords.map(x=>String(x.familia||'').trim().toUpperCase())].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
