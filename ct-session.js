@@ -10,6 +10,9 @@
  // No cambia la caducidad de 8 horas ni el funcionamiento de los otros modulos.
  function clearPorteriaOnLogout(){
    const k='ct_porteria_session_token_r1',tokens=new Set();
+   // Señal explícita para que una recuperación de respaldo no restaure una sesión cerrada.
+   try{window.localStorage.setItem('ct_porteria_logout_at_r2',String(Date.now()))}catch(_){}
+   try{window.sessionStorage.setItem('ct_porteria_logout_at_r2',String(Date.now()))}catch(_){}
    for(const [kind,key] of [['localStorage',k],['sessionStorage',k+'_tab']]){
      try{const t=window[kind].getItem(key);if(/^ctp1_[0-9a-f]{64}$/.test(t||''))tokens.add(t);window[kind].removeItem(key)}catch(_){}
    }
