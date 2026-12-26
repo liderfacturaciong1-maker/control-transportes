@@ -1,0 +1,94 @@
+/* Tema compartido por Inventario y acceso exclusivo de conteos. */
+:root{color-scheme:light;--page:#f0f6fa;--surface:#fff;--panel:#f2f8fc;--stripe:#f5f9fc;--line:#c8dce9;--ink:#193d56;--muted:#53748b;--header:#174e73;--accent:#176998;--accentText:#125575;--secondary:#e8f4fb;--selected:#196989;--selectedText:#fff;--goodBg:#e4f5eb;--goodText:#11613e;--sumBg:#fff0d9;--sumText:#8d4500;--balanceBg:#e9f5fa;--balanceText:#164a63;--error:#b62424;--warnBg:#fff0df;--warnText:#933c06;--accentGold:#FCD039}
+:root[data-theme="oscuro"]{color-scheme:dark;--page:#0b1c28;--surface:#142c3c;--panel:#193a4d;--stripe:#193448;--line:#35566c;--ink:#ecf5fa;--muted:#b8cedb;--header:#196989;--accent:#197da7;--accentText:#84d5f2;--secondary:#25475f;--selected:#197da7;--selectedText:#fff;--goodBg:#163d35;--goodText:#a5edc9;--sumBg:#563b19;--sumText:#ffe0a7;--balanceBg:#1d4459;--balanceText:#d4f3ff;--error:#ffb2ae;--warnBg:#533a19;--warnText:#ffe0a0}
+:root[data-theme="grafito"]{color-scheme:dark;--page:#171c24;--surface:#232f3d;--panel:#2c3948;--stripe:#293645;--line:#455668;--ink:#f1f5f9;--muted:#c3cdd8;--header:#3e5064;--accent:#196989;--accentText:#a1d8ea;--secondary:#3d5061;--selected:#FCD039;--selectedText:#232f3d;--goodBg:#1e443c;--goodText:#aeeccc;--sumBg:#554731;--sumText:#ffdd91;--balanceBg:#344758;--balanceText:#e4f3ff;--error:#ffb8b3;--warnBg:#513d27;--warnText:#ffda9a}
+:root[data-theme] body{background:var(--page);color:var(--ink)}
+:root[data-theme] main{color:var(--ink)}
+:root[data-theme] header{background:linear-gradient(110deg,var(--surface),var(--header));color:white}
+:root[data-theme="claro"] header{background:linear-gradient(110deg,#0d2d46,#176193)}
+:root[data-theme] header a{background:var(--secondary);color:var(--ink)}
+:root[data-theme] .card,:root[data-theme] .tabbar,:root[data-theme] .visibility,:root[data-theme] .adjust-dialog{background:var(--surface);border-color:var(--line);color:var(--ink)}
+:root[data-theme] .metric,:root[data-theme] .countsBox,:root[data-theme] .operationForm,:root[data-theme] .opsExcel,:root[data-theme] .external-panel,:root[data-theme] .history-tools,:root[data-theme] .daily-missing-metric,:root[data-theme] .opsRights,:root[data-theme] .count-permission-panel{background:var(--panel);border-color:var(--line);color:var(--ink)}
+:root[data-theme] input,:root[data-theme] select,:root[data-theme] textarea{background:var(--surface);color:var(--ink);border-color:var(--line)}
+:root[data-theme] input::placeholder{color:var(--muted)}
+:root[data-theme] input:disabled{background:var(--panel);color:var(--muted)}
+:root[data-theme] td input:not(:focus):not([readonly]){background:transparent;color:var(--ink)}
+:root[data-theme] td input[readonly]{background:var(--panel);color:var(--muted)}
+:root[data-theme] button{background:var(--accent);color:#fff}
+:root[data-theme] .secondary,:root[data-theme] .outline,:root[data-theme] .adjust-edit,:root[data-theme] .countUndo,:root[data-theme] .daily-show,:root[data-theme] .tab,:root[data-theme] .focusTabs button{background:var(--secondary);color:var(--ink);border-color:var(--line)}
+:root[data-theme] .tab.active,:root[data-theme] .focusTabs button.active,:root[data-theme] .opsSwitch button[aria-pressed=true]{background:var(--selected);color:var(--selectedText);border-color:var(--selected)}
+:root[data-theme] .danger,:root[data-theme] .countNow,:root[data-theme] .countClear,:root[data-theme] .countVoiceToggle.listening{background:#b32f35;color:#fff}
+:root[data-theme] .completeDownload,:root[data-theme] .history-save{background:#168454;color:white}
+:root[data-theme] .pill,:root[data-theme] .opsTag{background:var(--secondary);color:var(--ink)}
+:root[data-theme] .toolbar .caption,:root[data-theme] .sectionhead h2,:root[data-theme] .countsBox h3,:root[data-theme] .operationForm .operationTitle,:root[data-theme] .opsExcel h3,:root[data-theme] .opsExcel h4,:root[data-theme] #opsManualTitle,:root[data-theme] .focusTitle,:root[data-theme] #historyPanel h3{color:var(--ink)!important}
+:root[data-theme] .hint,:root[data-theme] .login p,:root[data-theme] .countsInfo,:root[data-theme] .countsFooter,:root[data-theme] .countVoiceStatus,:root[data-theme] .countDescription,:root[data-theme] .operationDescription,:root[data-theme] .history-note,:root[data-theme] .daily-hiddenbar,:root[data-theme] .sourceTag,:root[data-theme] .metric span,:root[data-theme] .daily-missing-metric span,:root[data-theme] .focusHead small,:root[data-theme] .external-tools label,:root[data-theme] .history-tools label,:root[data-theme] .skuKeyboardTools,:root[data-theme] .countForm label{color:var(--muted)}
+:root[data-theme] .metric b,:root[data-theme] .daily-missing-metric strong,:root[data-theme] .opsTotal{color:var(--accentText)}
+:root[data-theme] .status,:root[data-theme] #opsMessage,:root[data-theme] #opsFileInfo,:root[data-theme] #opDescription,:root[data-theme] #countDescription,:root[data-theme] #syncInfo,:root[data-theme] #historyStatus{color:var(--accentText)!important}
+:root[data-theme] .error,:root[data-theme] [data-error=true]{color:var(--error)!important}
+:root[data-theme] #opsDailyWarning{background:var(--warnBg);color:var(--warnText)}
+:root[data-theme] .wrap,:root[data-theme] .countsWrap,:root[data-theme] .history-table-wrap,:root[data-theme] .opsExcel .wrap{background:var(--surface);border-color:var(--line)}
+:root[data-theme] table{color:var(--ink);border-collapse:separate;border-spacing:0}
+:root[data-theme] th{background:var(--header);color:#fff;text-align:center}
+:root[data-theme] td{border-color:var(--line);text-align:center;vertical-align:middle}
+:root[data-theme] tbody tr{background:var(--surface)}
+:root[data-theme] tbody tr:nth-child(even){background:var(--stripe)}
+:root[data-theme] #inventoryPanel .calculated-num{background:var(--balanceBg);color:var(--balanceText)}
+:root[data-theme] #inventoryPanel .total-num{background:var(--goodBg);color:var(--goodText)}
+:root[data-theme] #inventoryPanel .dailyWrap td.daily-operation{background:var(--goodBg);color:var(--goodText)}
+:root[data-theme] #inventoryPanel .dailyWrap td.daily-general{background:var(--sumBg);color:var(--sumText)}
+:root[data-theme] #inventoryPanel .dailyWrap td.daily-external{background:var(--panel)!important;color:var(--ink)}
+:root[data-theme] #inventoryPanel .dailyWrap td.daily-balance{background:var(--balanceBg);color:var(--balanceText)}
+:root[data-theme] #inventoryPanel .dailyWrap td.daily-balance[data-col-label="FALTANTE"]{background:var(--sumBg);color:var(--sumText)}
+:root[data-theme] .history-table .history-sku,:root[data-theme] .history-table .history-desc{background:var(--surface);color:var(--ink)}
+:root[data-theme] .history-table thead th{background:var(--header);color:#fff}
+:root[data-theme] .history-table td.history-neg{background:#782c32;color:#fff}
+:root[data-theme] .history-table td.history-pos{color:var(--goodText)}
+:root[data-theme] body.focus-count #focusHead{background:var(--surface);border-color:var(--line)}
+:root[data-theme] body.focus-count #inventoryPanel>.card,:root[data-theme] body.focus-count .countsBox{background:transparent}
+.theme-picker{display:flex;align-items:center;gap:7px;white-space:nowrap;color:#fff;font-size:12px;font-weight:700}
+.theme-picker select{padding:7px 9px;border:1px solid var(--line);border-radius:8px;font:inherit;min-height:36px}
+.header-v3-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.count-link{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 12px;background:var(--secondary);color:var(--ink);border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:700;text-decoration:none}
+.count-permission-panel{padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+.count-permission-panel .permission-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.count-permission-panel select{border:1px solid var(--line);border-radius:8px;padding:8px;max-width:100%}
+.opsExcel .opsTotal{padding:8px 0;font-size:17px;tab-size:4}
+.opsExcel table td:nth-child(2),.opsExcel table td:nth-child(9){text-align:left;min-width:190px}
+.opsExcel table td.opnum{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+#opsManualTitle{margin:18px 0 6px}
+#inventoryPanel .card>.wrap td input{font-variant-numeric:tabular-nums}
+#inventoryPanel .card>.wrap td input[type=number]{text-align:center}
+#inventoryPanel .dailyWrap td[data-column-index]{font-variant-numeric:tabular-nums;vertical-align:middle;text-align:center!important}
+#inventoryPanel .dailyWrap td[data-column-index="1"]{text-align:left!important}
+#inventoryPanel .dailyWrap th.daily-colhead span{font-size:11px;line-height:1.3;text-wrap:balance}
+#inventoryPanel .dailyWrap .daily-eye{margin:0 auto 5px}
+#inventoryPanel .dailyWrap td.daily-last-v3{font-weight:850!important;text-align:center!important;white-space:nowrap}
+:root[data-theme] #inventoryPanel .dailyWrap td.daily-negative-v3{background-color:#a71926;color:white!important;animation:inventoryNegPulse 1.8s ease-in-out infinite alternate}
+@keyframes inventoryNegPulse{0%{background-color:#a71926}100%{background-color:#e42836}}
+@media(prefers-reduced-motion:reduce){:root[data-theme] #inventoryPanel .dailyWrap td.daily-negative-v3{animation:none}}
+@media(min-width:901px){
+ #inventoryPanel .dailyWrap{overflow-x:auto;max-height:75vh}
+ #inventoryPanel .dailyWrap table{width:100%!important;min-width:var(--daily-width,2400px)!important;table-layout:fixed;font-size:12px}
+ #inventoryPanel .dailyWrap th,#inventoryPanel .dailyWrap td{max-width:none;width:auto!important;min-width:0!important;padding:10px 7px;overflow-wrap:normal;word-break:normal}
+ #inventoryPanel .dailyWrap td:not([data-column-index="1"]){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #inventoryPanel .dailyWrap td[data-column-index="1"]{white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-size:12px}
+ #inventoryPanel .dailyWrap th[data-column-index="0"],#inventoryPanel .dailyWrap td[data-column-index="0"]{position:sticky;left:0;z-index:2;background:var(--surface);color:var(--ink);border-right:1px solid var(--line)}
+ #inventoryPanel .dailyWrap th[data-column-index="0"]{z-index:4;background:var(--header);color:#fff}
+}
+@media(max-width:900px){
+ #inventoryPanel .dailyWrap colgroup{display:none}
+ :root[data-theme] #inventoryPanel .dailyWrap tbody{background:var(--page)}
+ :root[data-theme] #inventoryPanel .dailyWrap tbody tr{background:var(--surface)!important;border-color:var(--line)}
+ :root[data-theme] #inventoryPanel .dailyWrap tbody td{border-color:var(--line)}
+ :root[data-theme] #inventoryPanel .dailyWrap tbody td::before{color:var(--muted)}
+ :root[data-theme] #inventoryPanel .dailyWrap tbody td.daily-operation::before{color:var(--goodText)}
+ :root[data-theme] #inventoryPanel .dailyWrap tbody td.daily-general::before{color:var(--sumText)}
+ :root[data-theme] #inventoryPanel .dailyWrap tbody td.daily-balance::before{color:var(--balanceText)}
+ #inventoryPanel .dailyWrap tbody td.daily-negative-v3::before{color:white!important}
+ #inventoryPanel .dailyWrap tbody td[data-column-index="1"]{text-align:center!important}
+ #inventoryPanel .dailyWrap tbody td.daily-last-v3{white-space:normal}
+}
+/* High-specificity overrides for the original mobile focus mode. */
+:root[data-theme] body.focus-count .countForm input{background:var(--surface);color:var(--ink);border-color:var(--line)}
+:root[data-theme] body.focus-count .countForm input:disabled{background:var(--panel);color:var(--muted)}
+:root[data-theme] #opsMessage[data-error=true],:root[data-theme] #opsFileInfo[data-error=true],:root[data-theme] #opDescription[data-error=true],:root[data-theme] #countDescription[data-error=true],:root[data-theme] #syncInfo[data-error=true],:root[data-theme] #historyStatus[data-error=true]{color:var(--error)!important}
