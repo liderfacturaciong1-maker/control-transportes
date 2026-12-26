@@ -1,4 +1,4 @@
-/* Reporte Salidas R1. Complemento independiente de Control Portería. */
+/* Reporte Salidas R2: filtros por tipo y fecha de salida. Complemento independiente de Control Portería. */
 (()=>{
 'use strict';
 const main=document.getElementById('main'),nav=main?.querySelector('nav.tabs');
@@ -6,7 +6,7 @@ if(!nav||document.getElementById('ctReportLauncher'))return;
 const script=document.currentScript;
 if(script?.src&&!document.getElementById('ctReportStyles')){
  const link=document.createElement('link');link.id='ctReportStyles';link.rel='stylesheet';
- link.href=new URL('reporte-salidas-r1.css?v=1',script.src).href;document.head.append(link);
+ link.href=new URL('reporte-salidas-r1.css?v=2',script.src).href;document.head.append(link);
 }
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x;};
 const launcher=el('button');launcher.id='ctReportLauncher';launcher.type='button';launcher.setAttribute('aria-haspopup','dialog');
@@ -22,6 +22,15 @@ dialog.innerHTML=`
   <button id="ctReportExcel" type="button" disabled>Descargar Excel</button>
   <button id="ctReportPermissions" type="button" class="ctReportSecondary" hidden>Permisos</button>
  </div>
+ <div class="ctReportFilters" role="group" aria-label="Filtros de salidas">
+  <label>Tipo de salida<select id="ctReportType"><option value="">Todos los tipos</option><option value="T1">T1</option><option value="T2">T2</option><option value="SOCIO">Socio</option><option value="OTRO">Otro</option></select></label>
+  <label>Fecha de salida<select id="ctReportDateMode"><option value="all">Todas las fechas</option><option value="day">Un día</option><option value="range">Rango de fechas</option></select></label>
+  <label id="ctReportDayWrap" hidden>Día<input id="ctReportDay" type="date"></label>
+  <label id="ctReportFromWrap" hidden>Desde<input id="ctReportFrom" type="date"></label>
+  <label id="ctReportToWrap" hidden>Hasta<input id="ctReportTo" type="date"></label>
+  <button id="ctReportClear" type="button" class="ctReportSecondary">Limpiar filtros</button>
+ </div>
+ <p id="ctReportFilterHint" class="ctReportFilterHint" aria-live="polite">Fechas de salida · Hora Colombia</p>
  <div class="ctReportPermissionBox" id="ctReportPermissionBox" hidden>
   <h3>Permiso para eliminar del reporte</h3>
   <p class="ctReportMsg">El usuario también debe tener acceso a Control Portería.</p>
@@ -55,15 +64,49 @@ async function call(action,p_data={},v=version){
  if(error)throw Error(error.message||'Error de conexión');
  return data;
 }
+const dateFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit'});
+function colombiaDay(value){
+ const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';
+ const parts=Object.fromEntries(dateFormatter.formatToParts(d).map(p=>[p.type,p.value]));
+ return parts.year+'-'+parts.month+'-'+parts.day;
+}
+function filterInfo(){
+ const mode=$('DateMode').value,type=$('Type').value;
+ let from='',to='',error='';
+ if(mode==='day'){
+  from=to=$('Day').value;
+  if(!from)error='Selecciona el día de salida.';
+ }else if(mode==='range'){
+  from=$('From').value;to=$('To').value;
+  if(!from||!to)error='Selecciona las fechas Desde y Hasta.';
+  else if(from>to)error='La fecha Desde no puede ser posterior a Hasta.';
+ }
+ return {type,from,to,error};
+}
+function updateDateFields(){
+ const mode=$('DateMode').value;
+ $('DayWrap').hidden=mode!=='day';
+ $('FromWrap').hidden=$('ToWrap').hidden=mode!=='range';
+}
+function clearFilterValues(){
+ $('Type').value='';$('DateMode').value='all';$('Day').value='';
+ $('From').value='';$('To').value='';$('Search').value='';updateDateFields();
+}
+function onFilterChange(){page=0;selected.clear();render();}
 function filtered(){
+ const {type,from,to,error}=filterInfo();
+ if(error)return [];
  const q=$('Search').value.toUpperCase().trim();
- return rows.filter(r=>!q||[r.placa,r.transporte,r.placa_documento].some(x=>String(x??'').toUpperCase().includes(q)));
+ return rows.filter(r=>(!type||r.tipo===type)
+  &&(!from||(r.dia&&r.dia>=from))
+  &&(!to||(r.dia&&r.dia<=to))
+  &&(!q||[r.placa,r.transporte,r.placa_documento].some(x=>String(x??'').toUpperCase().includes(q))));
 }
 function controls(){
  const available=ready&&!loading&&!working;
  $('Excel').disabled=!available||!filtered().length;
  $('Refresh').disabled=loading||working;
- $('Search').disabled=!ready||loading||working;
+ for(const id of ['Search','Type','DateMode','Day','From','To','Clear'])$(id).disabled=!available;
  $('Permissions').hidden=!admin;
  $('Permissions').disabled=loading||working;
  $('RemoveSelected').hidden=!canRemove;
@@ -77,6 +120,9 @@ function controls(){
 function render(){
  const all=filtered(),pages=Math.max(1,Math.ceil(all.length/PAGE));
  page=Math.max(0,Math.min(page,pages-1));const visible=all.slice(page*PAGE,(page+1)*PAGE);
+ const info=filterInfo();
+ $('FilterHint').textContent=info.error||'Fechas de salida · Hora Colombia · Excel: todos los registros filtrados';
+ $('FilterHint').dataset.error=String(!!info.error);
  $('Count').textContent=all.length+' de '+rows.length+' registros'+(selected.size?' · '+selected.size+' seleccionados':'');
  $('PageInfo').textContent='Página '+(page+1)+' de '+pages;
  $('Prev').disabled=loading||working||!ready||page===0;
@@ -99,7 +145,7 @@ function render(){
   for(const k of ['placa','transporte','placa_documento'])tr.append(el('td',r[k]||'—'));
   fragment.append(tr);
  }
- if(!visible.length){const tr=el('tr'),td=el('td',loading?'Consultando registros…':ready?'No hay registros para mostrar.':'Actualiza para consultar el reporte.','ctReportEmpty');td.colSpan=canRemove?4:3;tr.append(td);fragment.append(tr);}
+ if(!visible.length){const tr=el('tr'),td=el('td',loading?'Consultando registros…':ready?(info.error||'No hay registros para mostrar.'):'Actualiza para consultar el reporte.','ctReportEmpty');td.colSpan=canRemove?4:3;tr.append(td);fragment.append(tr);}
  $('Rows').replaceChildren(fragment);controls();
 }
 async function loadAll(successMessage=''){
@@ -115,7 +161,9 @@ async function loadAll(successMessage=''){
    for(const r of result.rows){
     const id=String(r.id??'');
     if(!/^\d+$/.test(id))throw Error('Registro sin identificador válido.');
-    received.set(id,{id,placa:String(r.placa??''),transporte:String(r.transporte??''),placa_documento:String(r.placa_documento??''),salida:String(r.salida??'')});
+    if(!Object.prototype.hasOwnProperty.call(r,'tipo'))throw Error('Instala primero el SQL de filtros R2 en Supabase.');
+    const salida=String(r.salida??'');
+    received.set(id,{id,placa:String(r.placa??''),transporte:String(r.transporte??''),placa_documento:String(r.placa_documento??''),salida,tipo:String(r.tipo??'').trim().toUpperCase(),dia:salida?colombiaDay(salida):''});
    }
    const next=result.next_cursor==null?null:String(result.next_cursor);
    if(next!==null&&(!/^\d+$/.test(next)||(cursor!==null&&BigInt(next)>=BigInt(cursor))))throw Error('Paginación inválida.');
@@ -125,7 +173,7 @@ async function loadAll(successMessage=''){
   if(!valid(v))return;
   // Primero las salidas recientes; ID únicamente como desempate.
   rows=[...received.values()].sort((a,b)=>(Date.parse(b.salida)||0)-(Date.parse(a.salida)||0)||(BigInt(a.id)>BigInt(b.id)?-1:BigInt(a.id)<BigInt(b.id)?1:0));
-  ready=true;msg(successMessage||'Reporte actualizado. Se muestran todas las salidas registradas.');
+  ready=true;msg(successMessage||'Reporte actualizado. Puedes filtrar por tipo y fecha de salida.');
  }catch(e){if(valid(v)){rows=[];ready=false;canRemove=false;admin=false;msg('No se pudo consultar el reporte: '+e.message,true);}}
  finally{if(valid(v)){loading=false;render();}}
 }
@@ -137,7 +185,9 @@ function download(){
  const ws=XLSX.utils.aoa_to_sheet([['PLACA','TRANSPORTE','PLACA DOCUMENTO'],...all.map(r=>[String(r.placa),String(r.transporte),String(r.placa_documento)])]);
  ws['!cols']=[{wch:18},{wch:20},{wch:22}];
  XLSX.utils.book_append_sheet(wb,ws,'Reporte Salidas');
- XLSX.writeFile(wb,'Reporte_Salidas_Porteria_'+new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Bogota'}).format(new Date())+'.xlsx');
+ const f=filterInfo();
+ const periodo=f.from?(f.from===f.to?f.from:f.from+'_al_'+f.to):colombiaDay(new Date());
+ XLSX.writeFile(wb,'Reporte_Salidas_Porteria'+(f.type?'_'+f.type:'')+'_'+periodo+'.xlsx');
  msg('Excel generado: '+all.length+' registros.');
 }
 async function remove(all=false){
@@ -192,7 +242,7 @@ async function restore(){
  catch(e){if(valid(v))msg('No se pudo confirmar la restauración: '+e.message,true);}
  finally{if(valid(v)){working=false;render();if(success)await loadAll(success);}}
 }
-function reset(){version++;session='';loading=working=ready=canRemove=admin=false;rows=[];userRows=[];selected.clear();page=0;$('Search').value='';$('PermissionBox').hidden=true;$('Users').replaceChildren();render();}
+function reset(){version++;session='';loading=working=ready=canRemove=admin=false;rows=[];userRows=[];selected.clear();page=0;clearFilterValues();$('PermissionBox').hidden=true;$('Users').replaceChildren();render();}
 launcher.onclick=()=>{
  if(main.hidden||dialog.open)return;const pin=currentSession();if(!pin)return;
  reset();session=pin;dialog.showModal();loadAll();
@@ -200,7 +250,15 @@ launcher.onclick=()=>{
 $('Close').onclick=()=>{if(!working)dialog.close();};
 dialog.addEventListener('cancel',e=>{if(working)e.preventDefault();});
 dialog.addEventListener('close',reset);
-$('Search').oninput=()=>{page=0;selected.clear();render();};
+$('Search').oninput=onFilterChange;
+$('Type').onchange=onFilterChange;
+$('DateMode').onchange=()=>{
+ updateDateFields();
+ if($('DateMode').value==='day'&&!$('Day').value)$('Day').value=colombiaDay(new Date());
+ onFilterChange();
+};
+for(const id of ['Day','From','To'])$(id).onchange=onFilterChange;
+$('Clear').onclick=()=>{clearFilterValues();onFilterChange();};
 $('Refresh').onclick=()=>loadAll();$('Excel').onclick=download;
 $('Prev').onclick=()=>{page--;render();};$('Next').onclick=()=>{page++;render();};
 $('RemoveSelected').onclick=()=>remove(false);$('RemoveAll').onclick=()=>remove(true);
