@@ -1,0 +1,10 @@
+:root{--ctg-bg:#101e30;--ctg-panel:#203d53;--ctg-field:#10283b;color-scheme:dark}
+.ctg-button{font:700 13px/1.2 system-ui,sans-serif;padding:9px 12px;border:1px solid #58758b;border-radius:8px;background:var(--ctg-panel);color:#f5f7fa;cursor:pointer;white-space:nowrap;min-height:36px;flex:none}
+.ctg-button[hidden]{display:none!important}.ctg-primary{background:#fcd039;color:#182738;border-color:#fcd039}.ctg-button:disabled{opacity:.55;cursor:wait}
+.ctg-dialog{box-sizing:border-box;width:min(510px,calc(100vw - 24px));max-height:90dvh;overflow:auto;background:var(--ctg-bg);color:#eaf2fa;border:1px solid #58758b;border-radius:16px;padding:20px;font:14px/1.5 system-ui,sans-serif;z-index:2147483640}
+.ctg-dialog::backdrop{background:#030b14c9}.ctg-dialog h2{font-size:20px;color:#fcd039;margin:0 0 12px}.ctg-dialog p{margin:8px 0;color:#eaf2fa}.ctg-value{display:block;text-align:center;font-size:32px;font-weight:800;color:#fcd039}.ctg-dialog input[type=range]{width:100%;accent-color:#fcd039;cursor:pointer;margin:10px 0;box-sizing:border-box}.ctg-actions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.ctg-sample{background:var(--ctg-panel);border:1px solid #58758b;border-radius:10px;padding:12px}.ctg-sample strong{color:#fcd039}.ctg-sample-field{background:var(--ctg-field);color:#eaf2fa;border-radius:6px;padding:10px;font-size:12px}.ctg-note{min-height:22px}.ctm-header .ctg-button{margin:2px 0}#login>.ctg-button{margin:12px 4px 0}
+@media(max-width:700px){.ctg-button{min-height:42px;font-size:12px}.ctm-header{flex-wrap:wrap!important}.ctg-dialog{padding:14px}.ctg-actions .ctg-button{flex:1}.ctm-shell{min-height:100dvh}.ctm-window iframe{max-width:100%}#login input:not([type=range]),#auth input:not([type=range]){font-size:16px} }
+@media(display-mode:standalone){body{padding-bottom:env(safe-area-inset-bottom)}.ctm-header{padding-top:max(8px,env(safe-area-inset-top))}}
+@media(prefers-reduced-motion:reduce){.ctg-dialog,.ctg-button{transition:none!important}}
+
+html[data-ct-global-theme]{background-color:var(--ctg-bg)}
