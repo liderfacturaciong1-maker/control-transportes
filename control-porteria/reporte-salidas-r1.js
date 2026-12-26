@@ -123,7 +123,7 @@ function render(){
  const info=filterInfo();
  $('FilterHint').textContent=info.error||'Fechas de salida · Hora Colombia · Excel: todos los registros filtrados';
  $('FilterHint').dataset.error=String(!!info.error);
- $('Count').textContent=all.length+' de '+rows.length+' registros'+(selected.size?' · '+selected.size+' seleccionados':'');
+ $('Count').textContent=all.length+' de '+rows.length+' salidas'+(selected.size?' · '+selected.size+' seleccionados':'');
  $('PageInfo').textContent='Página '+(page+1)+' de '+pages;
  $('Prev').disabled=loading||working||!ready||page===0;
  $('Next').disabled=loading||working||!ready||page+1>=pages;
@@ -162,8 +162,9 @@ async function loadAll(successMessage=''){
     const id=String(r.id??'');
     if(!/^\d+$/.test(id))throw Error('Registro sin identificador válido.');
     if(!Object.prototype.hasOwnProperty.call(r,'tipo'))throw Error('Instala primero el SQL de filtros R2 en Supabase.');
+    if(!Object.prototype.hasOwnProperty.call(r,'hym_salida_id'))throw Error('Instala primero el SQL HYM R1 en Supabase.');
     const salida=String(r.salida??'');
-    received.set(id,{id,placa:String(r.placa??''),transporte:String(r.transporte??''),placa_documento:String(r.placa_documento??''),salida,tipo:String(r.tipo??'').trim().toUpperCase(),dia:salida?colombiaDay(salida):''});
+    received.set(id,{id,placa:String(r.placa??''),transporte:String(r.transporte??''),placa_documento:String(r.placa_documento??''),salida,tipo:String(r.tipo??'').trim().toUpperCase(),dia:salida?colombiaDay(salida):'',hym_salida_id:r.hym_salida_id==null?null:String(r.hym_salida_id),hym_orden:Number(r.hym_orden||0)});
    }
    const next=result.next_cursor==null?null:String(result.next_cursor);
    if(next!==null&&(!/^\d+$/.test(next)||(cursor!==null&&BigInt(next)>=BigInt(cursor))))throw Error('Paginación inválida.');
@@ -172,7 +173,7 @@ async function loadAll(successMessage=''){
   }while(cursor!==null);
   if(!valid(v))return;
   // Primero las salidas recientes; ID únicamente como desempate.
-  rows=[...received.values()].sort((a,b)=>(Date.parse(b.salida)||0)-(Date.parse(a.salida)||0)||(BigInt(a.id)>BigInt(b.id)?-1:BigInt(a.id)<BigInt(b.id)?1:0));
+  rows=window.ctPorteriaHymR1.group([...received.values()].sort((a,b)=>(Date.parse(b.salida)||0)-(Date.parse(a.salida)||0)||(BigInt(a.id)>BigInt(b.id)?-1:BigInt(a.id)<BigInt(b.id)?1:0)),'transporte');
   ready=true;msg(successMessage||'Reporte actualizado. Puedes filtrar por tipo y fecha de salida.');
  }catch(e){if(valid(v)){rows=[];ready=false;canRemove=false;admin=false;msg('No se pudo consultar el reporte: '+e.message,true);}}
  finally{if(valid(v)){loading=false;render();}}
@@ -183,12 +184,12 @@ function download(){
  if(typeof XLSX==='undefined'||!XLSX?.utils){msg('No está disponible el lector de Excel.',true);return;}
  const wb=XLSX.utils.book_new();
  const ws=XLSX.utils.aoa_to_sheet([['PLACA','TRANSPORTE','PLACA DOCUMENTO'],...all.map(r=>[String(r.placa),String(r.transporte),String(r.placa_documento)])]);
- ws['!cols']=[{wch:18},{wch:20},{wch:22}];
+ ws['!cols']=[{wch:18},{wch:Math.min(72,all.reduce((max,r)=>Math.max(max,String(r.transporte||'').length),20))},{wch:22}];
  XLSX.utils.book_append_sheet(wb,ws,'Reporte Salidas');
  const f=filterInfo();
  const periodo=f.from?(f.from===f.to?f.from:f.from+'_al_'+f.to):colombiaDay(new Date());
  XLSX.writeFile(wb,'Reporte_Salidas_Porteria'+(f.type?'_'+f.type:'')+'_'+periodo+'.xlsx');
- msg('Excel generado: '+all.length+' registros.');
+ msg('Excel generado: '+all.length+' salidas.');
 }
 async function remove(all=false){
  if(!ready||!canRemove||loading||working||(!all&&!selected.size))return;
@@ -200,8 +201,8 @@ async function remove(all=false){
    if(!Number.isSafeInteger(preview?.count)||typeof preview.token!=='string')throw Error('No se pudo verificar la cantidad actual.');
    count=preview.count;request.token=preview.token;
    if(!count){msg('El reporte ya está vacío.');done=true;success='El reporte ya está vacío.';return;}
-  }else{request.ids=[...selected];count=request.ids.length;}
-  if(!confirm('¿Retirar '+count+' registro(s) '+(all?'de TODO el reporte, incluidas las filas fuera de filtros':'seleccionados')+'?\nLos movimientos originales de Control Portería se conservarán.'))return;
+  }else{request.ids=rows.filter(r=>selected.has(r.id)).flatMap(r=>r.hym_member_ids||[r.id]);count=request.ids.length;}
+  if(!confirm('¿Retirar '+count+' registro(s) de DT '+(all?'de TODO el reporte, incluidas las filas fuera de filtros':'seleccionados')+'?\nLos movimientos originales de Control Portería se conservarán.'))return;
   const reason=prompt('Motivo de eliminación del reporte (mínimo 3 caracteres):');
   if(reason===null)return;
   if(reason.trim().length<3||reason.trim().length>1000){msg('Escribe un motivo de 3 a 1000 caracteres.',true);return;}
