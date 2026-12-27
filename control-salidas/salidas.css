@@ -49,3 +49,11 @@
 .crew-details li+li{border-top:1px solid #36566d;padding-top:5px}
 @media(max-width:600px){.crew-fields{padding:10px}#crew-dialog{padding:16px}}
 @media print{#crew-dialog{display:none!important}}
+
+/* R2: confirmación o error inmediatamente debajo de GUARDAR VIAJE. */
+.crew-fields input[name="conductor"],.crew-fields input[name="rr"],.crew-fields input[name="auxiliar"]{text-transform:uppercase}
+#save-trip-message{margin:0;padding:11px 12px;border:1px solid #486579;border-radius:9px;color:#eaf4ff;background:#0d2132;font-weight:650;font-size:14px;overflow-wrap:anywhere}
+#save-trip-message:empty{display:none}
+#save-trip-message[data-kind="success"]{color:#a7f3d0;background:#10392f;border-color:#4cc4b0}
+#save-trip-message[data-kind="error"]{color:#ffb5b5;background:#4b202b;border-color:#d77985}
+#save-trip-message[data-kind="pending"]{color:#fcd039;background:#34311d;border-color:#9b8731}
