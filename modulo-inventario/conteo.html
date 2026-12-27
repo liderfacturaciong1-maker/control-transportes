@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>Solo Conteo · CD Girardota</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../config.js"></script>
+<script src="inventario-offline-r1.js?v=1"></script><script src="../config.js"></script>
 <link rel="stylesheet" href="temas-inventario-v3.css?v=3"><script src="temas-inventario-v3.js?v=3"></script>
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif}body{margin:0;min-height:100dvh;background:var(--page);color:var(--ink)}[hidden],.hidden{display:none!important}main{max-width:650px;margin:auto;padding:12px 12px max(18px,env(safe-area-inset-bottom))}header{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}header h1{font-size:18px;line-height:1.2;margin:0}header small{display:block;color:#e0eff7;font-size:11px;margin-top:3px}header .theme-picker{font-size:11px;gap:4px}header .theme-picker select{min-height:32px;padding:5px 6px}.header-actions{display:flex;align-items:center;gap:7px}.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 7px 22px #0002}button{border:0;border-radius:9px;font:inherit;font-size:13px;font-weight:750;min-height:40px;padding:8px 12px;cursor:pointer;color:#fff;background:var(--accent);touch-action:manipulation}button:disabled{opacity:.52;cursor:not-allowed}button.secondary{background:var(--secondary);color:var(--ink);border:1px solid var(--line)}button.danger{background:#b32f35;color:white}label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:750;color:var(--muted)}input,select{font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:47px;padding:9px 11px;width:100%;min-width:0;font-size:16px!important}input:focus,button:focus-visible,select:focus-visible{outline:2px solid var(--accentText);outline-offset:2px}input:disabled{opacity:.6}.login{margin:6vh auto;max-width:420px}.login h2{margin:0 0 8px;font-size:21px}.login p{font-size:13px;color:var(--muted);line-height:1.4}.login button{width:100%;margin-top:12px;min-height:48px}.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:12px}.tabs button{padding:9px 4px;min-height:46px;background:var(--secondary);color:var(--ink);border:1px solid var(--line)}.tabs button.active{background:var(--selected);color:var(--selectedText);border-color:var(--selected)}h2{font-size:16px;margin:0 0 13px}.count-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;align-items:start}.full{grid-column:1/-1}.count-tools{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}.count-tools button{min-height:35px;font-size:12px;padding:6px 9px}.description,.voice-status{font-size:12px;color:var(--muted);min-height:18px;overflow-wrap:anywhere}.description[data-error=true],.status[data-error=true]{color:var(--error)}.description[data-valid=true]{color:var(--goodText)}.status{min-height:22px;font-size:13px;line-height:1.4;color:var(--accentText);font-weight:700;margin:10px 0 0;overflow-wrap:anywhere}.countNow{min-height:54px;font-size:18px;font-weight:850;width:100%}.undo{width:100%;min-height:43px}.sku-field input{min-height:52px;font-weight:750;font-size:18px!important}.voiceToggle.listening{background:#b32f35!important;color:white!important}.foot{font-size:12px;color:var(--muted);margin:12px 2px}.theme-picker select{width:auto}.busy{opacity:.8}
 @media(max-width:550px){main{padding:8px 8px max(12px,env(safe-area-inset-bottom))}.card{padding:12px}.count-form{gap:7px 5px}.count-form label{font-size:10px}.tabs{gap:5px;margin-bottom:8px}.tabs button{min-height:40px;font-size:12px}.sku-field input{min-height:48px}input{min-height:44px;padding:7px}.countNow{min-height:48px}.undo{min-height:38px}.header-actions{gap:4px}header h1{font-size:16px}.theme-picker{white-space:nowrap}.foot{font-size:11px}}
-</style></head>
+.offlineBox{border:1px solid #4d8196;border-radius:9px;padding:9px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}.offlineBox ul{max-height:150px;overflow:auto;padding-left:18px}.offlineBox button{margin:5px 0;min-height:32px}</style></head>
 <body>
 <header><div><h1>CONTEO DE INVENTARIOS</h1><small>CD Girardota · Acceso exclusivo</small></div><div class="header-actions"><label class="theme-picker">Tema<select data-theme-picker aria-label="Tema visual"><option value="oscuro">Oscuro</option><option value="claro">Claro</option><option value="grafito">Grafito</option></select></label><button id="logout" class="danger" type="button" hidden>Salir</button></div></header>
 <main>
@@ -17,6 +17,7 @@
 <nav class="tabs" id="families" aria-label="Familia de producto"></nav>
 <div class="card">
  <h2>Registrar conteo · <span id="familyTitle">PET</span></h2>
+ <div class="offlineBox" role="status"><strong id="offlineState">Preparando almacenamiento local…</strong><button type="button" class="secondary" id="syncLocal">↻ Sincronizar</button><details><summary id="pendingCount">0 pendientes locales</summary><ul id="pendingList"></ul></details></div>
  <form id="countEntryForm" class="count-form">
   <div class="full count-tools"><button id="countVoiceToggle" class="secondary voiceToggle" type="button" aria-pressed="false">🎙️ Dictar conteo</button><button id="keyboardToggle" class="secondary" type="button">⌨ ABC / 123</button></div>
   <div id="countVoiceStatus" class="voice-status full" role="status">Di: «SKU 21447, unidades 3, cajas 2, estibas 1».</div>
@@ -30,7 +31,7 @@
   <button id="countSubmit" class="countNow full" type="submit" disabled>CONTAR</button>
   <button id="undoLastCount" class="secondary undo full" type="button">↶ Deshacer último conteo propio</button>
  </form>
-</div><p class="foot">Los movimientos se acumulan automáticamente en el Inventario compartido. Aquí no se muestran los totales de otros usuarios.</p>
+</div><p class="foot">Cada movimiento se guarda en este dispositivo y se sincroniza al recuperar la conexión. Aquí no se muestran los totales de otros usuarios.</p>
 </section>
 </main>
 <script>
@@ -40,45 +41,42 @@ let sb,pin='',subsection='PET',validItem=null,lookupSeq=0,lookupTimer,busy=false
 const normalizeSku=s=>String(s??'').trim().toUpperCase();
 const mk=(tag,txt)=>{const el=document.createElement(tag);el.textContent=txt;return el;};
 const status=(msg,bad=false)=>{$('status').textContent=msg;$('status').dataset.error=String(bad);};
-try{const cfg=window.APP_CONFIG||{};if(!window.supabase||!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY)throw Error();sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{persistSession:false}});}catch(_){$('loginError').textContent='No se cargó la conexión. Recarga e inténtalo nuevamente.';$('enter').disabled=true;return;}
-async function rpc(name,args={},candidate=pin){const {data,error}=await sb.rpc(name,{p_pin:candidate,...args});if(error)throw Error(error.message||'Error de conexión');return data;}
+const CFG=window.APP_CONFIG||{},OFF=window.InventoryOffline;
+let session=null,offline=false,queue=[],syncing=false,syncTimer=null,syncProblem='',shellReady=false;
+try{if(!OFF||!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY)throw Error();sb=OFF.rpcClient(CFG);OFF.shell().then(ok=>{shellReady=ok;renderQueue()});}catch(_){$('loginError').textContent='No se cargaron los archivos de Solo conteo.';$('enter').disabled=true;return;}
+async function rpc(name,args={},candidate=pin){const {data,error}=await sb.rpc(name,{p_pin:candidate,...args});if(error)throw error;return data;}
+function renderQueue(){if(!$('offlineState'))return;$('offlineState').textContent=(offline||!navigator.onLine?'● SIN CONEXIÓN · registro local':syncing?'● SINCRONIZANDO…':shellReady?'● En línea · almacenamiento preparado':'● En línea · preparando acceso sin conexión')+(syncProblem?' · '+syncProblem:'');$('syncLocal').disabled=!pin||syncing||!navigator.onLine;$('pendingCount').textContent=queue.length+' registro(s) local(es) pendiente(s)';const list=$('pendingList');list.replaceChildren();for(const q of queue){const d=q.data;list.append(mk('li',d?d.subseccion+' · '+d.sku+' · U '+d.unds+' / C '+d.cajas+' / E '+d.estibas+' · '+new Date(d.captured_at).toLocaleString('es-CO',{timeZone:'America/Bogota'})+(q.error?' · '+q.error:''):'Registro cifrado pendiente de revisión'));}}
+async function readQueue(){const current=session;if(!current)return;const next=await OFF.list(current);if(current!==session)return;queue=next;renderQueue();}
+async function syncQueue(force=false){if(syncing||!session||!pin)return;const actor=pin,active=session;syncing=true;renderQueue();try{await readQueue();if(!navigator.onLine){offline=true;return;}if(offline){if(await rpc('ct_inv_count_access_v3',{},actor)!==true)throw Error('Sin permiso de conteo. Se conservaron los registros locales.');const fresh=await OFF.prepare(CFG,actor,'solo');if(actor!==pin||session!==active)return;session=fresh;offline=false;}if(actor!==pin)return;const had=queue.length;if(had)await OFF.drain(session,CFG,actor,()=>{void readQueue().catch(e=>{syncProblem=e.message;renderQueue()})},force);if(actor!==pin)return;await readQueue();syncProblem=queue.some(q=>q.error)?'Hay registros que requieren revisión':'';if(had&&!queue.length)status('✓ Todos los pendientes se sincronizaron con Supabase.');}catch(e){syncProblem=e.message;if(OFF.isNetwork(e))offline=true;}finally{syncing=false;renderQueue();}}
+$('syncLocal').addEventListener('click',()=>syncQueue(true));
+window.addEventListener('online',()=>syncQueue(true));window.addEventListener('offline',()=>{offline=true;renderQueue()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncQueue(true)});
 function setValid(item,msg,bad=false){validItem=item;const ok=!!item&&!busy&&!!pin;for(const id of fields)$(id).disabled=!ok;$('countSubmit').disabled=!ok;$('countDescription').textContent=msg;$('countDescription').dataset.error=String(bad);$('countDescription').dataset.valid=String(!!item);}
 function clearForm(){clearTimeout(lookupTimer);lookupSeq++;$('countEntryForm').reset();validItem=null;setValid(null,'Ingresa un SKU para habilitar las cantidades.');}
 function renderFamilies(){const root=$('families');root.replaceChildren();$('familyTitle').textContent=subsection;for(const f of COUNT_TYPES){const b=mk('button',f);b.type='button';b.className=f===subsection?'active':'';b.setAttribute('aria-pressed',String(f===subsection));b.disabled=busy;b.addEventListener('click',()=>{if(busy||f===subsection)return;stopCountVoice();subsection=f;clearForm();renderFamilies();status('');$('countSku').focus();});root.append(b);}}
 async function lookup(){
- clearTimeout(lookupTimer);const sk=normalizeSku($('countSku').value),seq=++lookupSeq,session=pin,f=subsection;
+ clearTimeout(lookupTimer);const sk=normalizeSku($('countSku').value),f=subsection;
  if(!session||!sk){setValid(null,'Ingresa un SKU para habilitar las cantidades.');return false;}
- setValid(null,'Consultando SKU…');
- try{const item=await rpc('ct_inv_count_sku_v3',{p_sku:sk});
-  if(seq!==lookupSeq||session!==pin||f!==subsection)return false;
-  if(!item){setValid(null,'SKU no encontrado en BD.',true);return false;}
-  if(item.familia!==f){setValid(null,'El SKU pertenece a '+item.familia+'. Selecciona esa familia.',true);return false;}
-  setValid(item,'✓ '+(item.descripcion||sk)+' · '+item.familia);return true;
- }catch(e){if(seq===lookupSeq&&session===pin)setValid(null,'No se pudo validar el SKU: '+e.message,true);return false;}
+ const item=session.catalog.find(r=>normalizeSku(r.sku)===sk);
+ if(!item){setValid(null,'SKU no encontrado en el catálogo local. Actualiza con internet.',true);return false;}
+ if(item.familia!==f){setValid(null,'El SKU pertenece a '+item.familia+'. Selecciona esa familia.',true);return false;}
+ setValid(item,'✓ '+(item.descripcion||sk)+' · '+item.familia);return true;
 }
 $('countSku').addEventListener('input',()=>{clearTimeout(lookupTimer);lookupSeq++;for(const id of fields)$(id).value='';setValid(null,'Consulta pendiente…');lookupTimer=setTimeout(lookup,350);});
 $('countSku').addEventListener('blur',()=>{if(!validItem&&normalizeSku($('countSku').value))lookup();});
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const candidate=$('pin').value.trim(),btn=$('enter');if(!/^\d{1,8}$/.test(candidate))return;btn.disabled=true;$('loginError').textContent='Verificando acceso…';
- try{if(await rpc('ct_inv_count_access_v3',{},candidate)!==true)throw Error('PIN inválido o usuario sin permiso de conteo. Solicita el permiso al administrador.');
-  pin=candidate;$('pin').value='';$('loginError').textContent='';$('loginPanel').hidden=true;$('countPanel').hidden=false;$('logout').hidden=false;subsection='PET';pending=null;clearForm();renderFamilies();$('countSku').focus();
- }catch(e){$('loginError').textContent=e.message;}finally{btn.disabled=false;}
+ try{offline=false;syncProblem='';try{if(await rpc('ct_inv_count_access_v3',{},candidate)!==true)throw Error('PIN inválido o usuario sin permiso de conteo. Solicita el permiso al administrador.');session=await OFF.prepare(CFG,candidate,'solo');}catch(e){if(!OFF.isNetwork(e))throw e;session=await OFF.unlock(candidate,'solo');offline=true;}
+ pin=candidate;$('pin').value='';$('loginError').textContent='';$('loginPanel').hidden=true;$('countPanel').hidden=false;$('logout').hidden=false;subsection='PET';clearForm();renderFamilies();await readQueue();clearInterval(syncTimer);syncTimer=setInterval(()=>syncQueue(),5000);void syncQueue(true);$('countSku').focus();
+ }catch(e){pin='';session=null;$('loginError').textContent=e.message;$('loginPanel').hidden=false;$('countPanel').hidden=true;$('logout').hidden=true;}finally{btn.disabled=false;}
 });
-$('logout').addEventListener('click',()=>{if(busy)return;if(pending&&!confirm('Hay un conteo sin confirmación. Es preferible reintentar antes de salir. ¿Salir de todos modos?'))return;stopCountVoice();pin='';pending=null;clearForm();$('countPanel').hidden=true;$('logout').hidden=true;$('loginPanel').hidden=false;$('loginError').textContent='';$('pin').focus();});
+$('logout').addEventListener('click',()=>{if(busy)return;if(queue.length&&!confirm('Los conteos pendientes quedarán en este dispositivo. Para sincronizarlos, vuelve a entrar con el mismo PIN. ¿Salir?'))return;stopCountVoice();clearInterval(syncTimer);pin='';session=null;queue=[];offline=false;clearForm();$('countPanel').hidden=true;$('logout').hidden=true;$('loginPanel').hidden=false;$('loginError').textContent='';$('pin').focus();});
 function countNumber(id){const raw=$(id).value.trim().replace(',','.');if(!raw)return 0;if(!/^\d+(?:\.\d+)?$/.test(raw))throw Error('Cantidad inválida: '+$(id).parentElement.textContent.trim());const n=Number(raw);if(!Number.isFinite(n)||n<0||n>1e12)throw Error('Cantidad fuera de rango');return n;}
 function setBusy(on){busy=on;if(on)stopCountVoice();$('countVoiceToggle').disabled=on||!CountSpeechRecognition;$('countSku').disabled=on;$('undoLastCount').disabled=on;$('logout').disabled=on;$('keyboardToggle').disabled=on;for(const id of fields)$(id).disabled=on||!validItem;$('countSubmit').disabled=on||!validItem;renderFamilies();}
-$('countEntryForm').addEventListener('submit',async e=>{e.preventDefault();if(busy||!pin)return;const sk=normalizeSku($('countSku').value);if(!validItem||validItem.sku!==sk||validItem.familia!==subsection){status('Valida primero el SKU.',true);return;}
- try{const unds=countNumber('countUnits'),cajas=countNumber('countBoxes'),estibas=countNumber('countPallets');if(unds+cajas+estibas<=0)throw Error('Ingresa al menos una cantidad mayor que cero.');
- const payload={p_subseccion:subsection,p_sku:sk,p_unds:unds,p_cajas:cajas,p_estibas:estibas,p_sitio:$('countSite').value.trim()},fingerprint=JSON.stringify(payload);
- if(pending&&pending.fingerprint!==fingerprint&&!confirm('El registro anterior quedó sin confirmación. Si modificas los datos se creará otro movimiento. ¿Continuar?'))return;
- if(!pending||pending.fingerprint!==fingerprint)pending={fingerprint,id:crypto.randomUUID()};
- setBusy(true);status('Guardando conteo…');
- const data=await rpc('ct_inv_count_add_v3',{...payload,p_request:pending.id});
- if(data?.ok!==true)throw Error('El servidor no confirmó el conteo.');
- pending=null;clearForm();status('✓ Conteo registrado: '+sk+' · '+payload.p_subseccion);$('countSku').focus();
- }catch(err){status('No se pudo confirmar: '+err.message+'. Si ya enviaste el conteo, reintenta los mismos datos para no duplicarlo.',true);}
- finally{setBusy(false);if(!validItem)$('countSku').focus();}
+$('countEntryForm').addEventListener('submit',async e=>{e.preventDefault();if(busy||!pin||!session)return;const sk=normalizeSku($('countSku').value);if(!validItem||normalizeSku(validItem.sku)!==sk||validItem.familia!==subsection){status('Valida primero el SKU.',true);return;}
+ try{const unds=countNumber('countUnits'),cajas=countNumber('countBoxes'),estibas=countNumber('countPallets');if(unds+cajas+estibas<=0)throw Error('Ingresa al menos una cantidad mayor que cero.');const payload={subseccion,sku:sk,unds,cajas,estibas,sitio:$('countSite').value.trim()};setBusy(true);await OFF.enqueue(session,'count',payload);clearForm();status('✓ Conteo guardado en este dispositivo: '+sk+' · pendiente de sincronizar');try{await readQueue();}catch(e){syncProblem='Guardado localmente; no se pudo actualizar la lista: '+e.message;renderQueue();}void syncQueue(true);}
+ catch(err){status('No se pudo guardar: '+err.message,true);}finally{setBusy(false);if(!validItem)$('countSku').focus();}
 });
-$('undoLastCount').addEventListener('click',async()=>{if(busy||!pin||!confirm('¿Deshacer tu último conteo propio en '+subsection+'?'))return;setBusy(true);try{const data=await rpc('ct_inv_count_undo_v3',{p_subseccion:subsection});status('Conteo de '+data.sku+' deshecho. Restantes disponibles: '+data.restantes+'.');}catch(e){status('No se pudo confirmar la anulación: '+e.message,true);}finally{setBusy(false);}});
+$('undoLastCount').addEventListener('click',async()=>{if(busy||!pin||!session||!confirm('¿Deshacer tu último conteo propio en '+subsection+'?'))return;setBusy(true);try{const local=await OFF.undoLocal(session,'count',subsection);if(local){status('✓ Conteo local deshecho: '+local.sku);await readQueue();return;}if(offline||!navigator.onLine)throw Error('Sin internet solo puedes deshacer movimientos locales aún no enviados.');const data=await rpc('ct_inv_count_undo_v3',{p_subseccion:subsection});status('Conteo de '+data.sku+' deshecho. Restantes disponibles: '+data.restantes+'.');}catch(e){status('No se pudo deshacer: '+e.message,true);}finally{setBusy(false);}});
 $('keyboardToggle').addEventListener('click',()=>{keyboardAlpha=!keyboardAlpha;for(const id of ['countSku',...fields])$(id).inputMode=keyboardAlpha?'text':id==='countSku'?'numeric':id==='countSite'?'text':'decimal';$('keyboardToggle').textContent=keyboardAlpha?'⌨ ABC · Cambiar a 123':'⌨ 123 · Cambiar a ABC';const target=document.activeElement?.matches?.('#countEntryForm input:not(:disabled)')?document.activeElement:$('countSku');target.blur();target.focus();});
 const CountSpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 let countVoiceRecognizer=null,countVoiceListening=false;
