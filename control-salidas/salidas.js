@@ -39,10 +39,33 @@ function applyRights(){if(crewTab&&!allowed(crewTab))closeCrew();for(const b of 
 function show(tab){if(tab==='admin'?!rights.is_admin:!allowed(tab))return;closeCrew();document.querySelectorAll('[data-panel]').forEach(e=>e.hidden=e.dataset.panel!==tab);document.querySelectorAll('[data-tab]').forEach(e=>e.setAttribute('aria-selected',String(e.dataset.tab===tab)));if(tab==='admin'){loadUsers().catch(e=>status(e.message));archive.admin(document.querySelector('[data-panel=admin]'));}if(crossTabs.includes(tab)){crossRows=[];crossReady=false;crossError='';renderCross();refreshCross();}}
 async function refresh(){if(!pin||busy)return;busy=true;const g=generation;try{const r=await rpc('rights');if(g!==generation)return;if(!r.can_view){logout('Permiso revocado');return;}rights=r;applyRights();const all=[];for(let offset=0;;offset+=500){const page=await rpc('list',{offset});if(g!==generation)return;if(!Array.isArray(page))throw Error('Respuesta inválida');all.push(...page);if(page.length<500)break;}rows=Array.from(new Map(all.map(r=>[r.id,r])).values());await archive.load();if(g!==generation)return;render();status('Actualizado '+new Date().toLocaleTimeString('es-CO',{timeZone:'America/Bogota'}));}catch(e){if(g===generation){if(/PIN inválido|Sin permiso/.test(e.message))logout(e.message);else status('No se pudo actualizar: '+e.message);}}finally{busy=false;}}
 const f=$('register').elements;f.transporte.oninput=()=>f.transporte.value=f.transporte.value.replace(/\D/g,'').slice(0,10);f.viaje.oninput=()=>f.viaje.value=f.viaje.value.toUpperCase().replace(/[^A-Z0-9 ]/g,'');f.placa.oninput=()=>f.placa.value=f.placa.value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^CO/,'');
-/* R1 — Tripulación opcional, asociada al ID exacto del registro de salida. */
+/* R2 — Tripulación opcional: nombres en mayúsculas y estado visible del guardado. */
 const crewForm=$('register'), crewAux=$('crew-aux-list'), crewDialog=$('crew-dialog');
 const CREW_MAX_AUX=30;
 let crewRequest=0,crewTab=null;
+let savingTrip=false;
+const crewName=value=>String(value??'').toLocaleUpperCase('es-CO');
+function tripMessage(text,kind=''){
+ const message=$('save-trip-message');message.textContent=text;message.dataset.kind=kind;
+}
+function upperNameField(el){
+ if(!el||!['conductor','rr','auxiliar'].includes(el.name))return;
+ const original=el.value,upper=crewName(original);
+ if(original===upper)return;
+ const start=el.selectionStart,end=el.selectionEnd;
+ el.value=upper;
+ if(typeof el.setSelectionRange==='function'&&start!=null&&end!=null){
+  try{el.setSelectionRange(crewName(original.slice(0,start)).length,crewName(original.slice(0,end)).length)}catch(_){}
+ }
+}
+crewForm.addEventListener('input',ev=>{if(!ev.isComposing)upperNameField(ev.target)});
+crewForm.addEventListener('compositionend',ev=>upperNameField(ev.target));
+crewForm.addEventListener('invalid',ev=>{
+ if(savingTrip)return;
+ const label={transporte:'TRANSPORTE (10 dígitos)',viaje:'VIAJE',placa:'PLACA',conductor:'CONDUCTOR',rr:'RR',auxiliar:'AUXILIAR'}[ev.target.name]||'el formulario';
+ tripMessage('Revisa '+label+': '+(ev.target.validationMessage||'dato inválido'),'error');
+},true);
+
 function updateAuxControls(){
  const list=[...crewAux.querySelectorAll('.crew-aux-row')];
  list.forEach((row,i)=>{
@@ -55,28 +78,33 @@ function updateAuxControls(){
  $('crew-add').disabled=list.length>=CREW_MAX_AUX;
 }
 function addAuxiliary(){
- if(crewAux.querySelectorAll('.crew-aux-row').length>=CREW_MAX_AUX)return;
+ if(savingTrip||crewAux.querySelectorAll('.crew-aux-row').length>=CREW_MAX_AUX)return;
  const row=node('div');row.className='crew-aux-row';
- const input=node('input');input.type='text';input.name='auxiliar';input.maxLength=160;input.autocomplete='off';
- const remove=button('−',()=>{row.remove();updateAuxControls()},'crew-remove');
+ const input=node('input');input.type='text';input.name='auxiliar';input.maxLength=160;input.autocomplete='off';input.autocapitalize='characters';
+ const remove=button('−',()=>{if(!savingTrip){row.remove();updateAuxControls()}},'crew-remove');
  remove.title='Quitar este auxiliar';row.append(input,remove);crewAux.append(row);updateAuxControls();input.focus();
 }
 $('crew-add').onclick=addAuxiliary;
 crewForm.addEventListener('reset',()=>{
  const list=[...crewAux.querySelectorAll('.crew-aux-row')];
- list.slice(1).forEach(row=>row.remove());updateAuxControls();
+ list.slice(1).forEach(row=>row.remove());updateAuxControls();tripMessage('');
 });
 updateAuxControls();
 function collectCrew(){
- return {conductor:f.conductor.value.trim(),rr:f.rr.value.trim(),
-  auxiliares:[...crewAux.querySelectorAll('input[name="auxiliar"]')].map(el=>el.value.trim()).filter(Boolean)};
+ return {conductor:crewName(crewForm.querySelector('input[name="conductor"]')?.value).trim(),
+  rr:crewName(crewForm.querySelector('input[name="rr"]')?.value).trim(),
+  auxiliares:[...crewAux.querySelectorAll('input[name="auxiliar"]')].map(el=>crewName(el.value).trim()).filter(Boolean)};
 }
 function hasCrew(c){return !!(c.conductor||c.rr||c.auxiliares.length)}
 async function crewRpc(action,data,credential=pin){
  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),20000);
  try{
   const {data:out,error}=await db.rpc('ct_salidas_tripulacion_r1',{p_pin:credential,p_action:action,p_data:data}).abortSignal(controller.signal);
-  if(error)throw Error(error.message);
+  if(error){
+   const message=error.message||'No se pudo completar la consulta';
+   if(error.code==='PGRST202'||/Could not find the function|schema cache/i.test(message))throw Error('La API de tripulación no está disponible. Ejecuta el SQL R2 en Supabase y recarga.');
+   throw Error(message+(error.code?' ['+error.code+']':''));
+  }
   return out;
  }finally{clearTimeout(timer)}
 }
@@ -96,11 +124,11 @@ function showCrewDetails(out){
  }
  const dl=node('dl');dl.className='crew-details';
  for(const [label,value] of [['CONDUCTOR',out.conductor],['RR',out.rr]]){
-  const block=node('div');block.append(node('dt',label),node('dd',String(value||'').trim()||'Sin registrar'));dl.append(block);
+  const block=node('div');block.append(node('dt',label),node('dd',crewName(value).trim()||'Sin registrar'));dl.append(block);
  }
  const block=node('div');block.append(node('dt','AUXILIAR / AUXILIARES'));
  const dd=node('dd'),names=Array.isArray(out.auxiliares)?out.auxiliares.filter(v=>typeof v==='string'&&v.trim()):[];
- if(names.length){const list=node('ul');for(const name of names)list.append(node('li',name));dd.append(list)}
+ if(names.length){const list=node('ul');for(const name of names)list.append(node('li',crewName(name)));dd.append(list)}
  else dd.textContent='Sin registrar';
  block.append(dd);dl.append(block);host.append(dl);
 }
@@ -128,21 +156,49 @@ function crewTransport(tab,r){
  b.title='Consultar tripulación';b.setAttribute('aria-label','Consultar tripulación del transporte '+r.transporte);return b;
 }
 
-$('register').append(button('Limpiar formulario',()=>$('register').reset()));$('register').onsubmit=async e=>{
- e.preventDefault();const b=e.target.querySelector('button[type="submit"]');
- if(b.disabled||!pin||!allowed('form','view')||!allowed('form','modify'))return;
- b.disabled=true;const g=generation,credential=pin;
+$('register').append(button('Limpiar formulario',()=>{if(!savingTrip)$('register').reset()}));
+$('register').onsubmit=async e=>{
+ e.preventDefault();
+ const b=$('save-trip')||e.target.querySelector('button[type="submit"]');
+ if(savingTrip)return;
+ if(!pin||!allowed('form','modify')){tripMessage('No tienes una sesión con permiso para registrar salidas.','error');return}
+ if(!b){tripMessage('La versión del formulario no coincide. Recarga con Ctrl+F5.','error');return}
+ const g=generation,credential=pin;
+ savingTrip=true;b.disabled=true;b.textContent='GUARDANDO…';
+ tripMessage('Guardando viaje en Supabase…','pending');
+ // Mientras se realiza la solicitud, conserva los valores enviados.
+ const inputStates=[...crewForm.querySelectorAll('input')].map(el=>[el,el.readOnly]);
+ inputStates.forEach(([el])=>{el.readOnly=true});
  try{
+  if(!crewForm.querySelector('input[name="conductor"]')||!crewForm.querySelector('input[name="rr"]')){
+   throw Error('La versión del formulario no coincide. Recarga con Ctrl+F5.');
+  }
   const data={transporte:f.transporte.value,viaje:f.viaje.value.trim().replace(/ +/g,' '),placa:'CO'+f.placa.value};
   const crew=collectCrew();
+  if(!/^\d{10}$/.test(data.transporte)||!data.viaje||data.placa==='CO')throw Error('Completa TRANSPORTE, VIAJE y PLACA.');
+  if([crew.conductor,crew.rr,...crew.auxiliares].some(n=>n.length>160))throw Error('Máximo 160 caracteres por nombre.');
   if(hasCrew(crew)){
     const out=await crewRpc('add',{...data,...crew},credential);
-    if(out?.ok!==true)throw Error('No se confirmó el registro; actualice antes de intentar nuevamente.');
-  }else await rpc('add',data,credential);
+    if(out?.ok!==true)throw Error('No se confirmó el guardado. Consulta Viajes en ruta antes de repetir.');
+  }else{
+    const out=await rpc('add',data,credential);
+    if(out?.ok===false||out?.success===false)throw Error(out.error||out.message||'Control Salidas rechazó el registro.');
+  }
   if(g!==generation||credential!==pin)return;
-  e.target.reset();f.transporte.focus();await refresh();
-  if(g===generation&&credential===pin)status('Viaje guardado correctamente');
- }catch(err){if(g===generation&&credential===pin)status(err.message)}finally{b.disabled=false}
+  e.target.reset();
+  tripMessage('✓ VIAJE GUARDADO CORRECTAMENTE · '+data.transporte,'success');
+  status('Viaje guardado correctamente');
+  // No depende de que se complete la actualización de las tablas para mostrar el éxito.
+  void refresh();
+ }catch(err){
+  if(g!==generation||credential!==pin)return;
+  const reason=err?.name==='AbortError'?'No se recibió confirmación. Consulta Viajes en ruta antes de volver a guardar.':(err?.message||'Error de conexión.');
+  tripMessage('NO SE PUDO CONFIRMAR EL REGISTRO: '+reason,'error');
+  status(reason);
+ }finally{
+  inputStates.forEach(([el,previous])=>{el.readOnly=previous});
+  savingTrip=false;b.disabled=false;b.textContent='GUARDAR VIAJE';updateAuxControls();
+ }
 };
 function table(headers,body){const wrap=node('div');wrap.className='tablewrap';const t=node('table'),th=node('thead'),tr=node('tr');headers.forEach(h=>tr.append(node('th',h)));th.append(tr);t.append(th);const tb=node('tbody');body.forEach(r=>{const tr=node('tr');r.forEach(v=>{const td=node('td');if(v instanceof Node)td.append(v);else td.textContent=v??'';tr.append(td)});tb.append(tr)});t.append(tb);wrap.append(t);return wrap;}
 function exportRows(list){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(list.map(r=>({Transporte:r.transporte,Viaje:r.viaje,Placa:r.placa,...(r.estado==='ruta'?{'Placa documento':r.placa_documento||''}:{}),Fecha:parts(r).d,Hora:parts(r).t,Usuario:r.usuario,Estado:r.estado}))), 'Historial');XLSX.writeFile(wb,'Control-Salidas.xlsx');}
