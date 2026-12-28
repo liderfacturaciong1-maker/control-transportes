@@ -274,6 +274,11 @@ body.focus-count .skuKeyboardTools{min-width:0}
 .inv-offline select{max-width:100%;min-width:155px}
 #rcSend{background:#fcd039;color:#17262f;font-weight:800}#rcSend:disabled{opacity:.55}
 body.focus-count #rcTools{display:none}body.focus-count #invOfflineBanner{padding:5px;margin:4px 0}
+/* PFN/PNC: acciones de eliminación del acumulado (con permisos). */
+#pfDeleteAll{margin-left:auto;white-space:nowrap}
+#opsExcelRows .pfDeleteSku,#gridRows .pfDeleteSku{font-size:12px;padding:7px 10px;white-space:nowrap}
+#opsExcelRows .pfDeleteSku:disabled,#pfDeleteAll:disabled{opacity:.55;cursor:not-allowed}
+#pfDeleteActionHeader{white-space:nowrap}
 </style>
 <link rel="stylesheet" href="temas-inventario-v3.css?v=3.1"><script src="temas-inventario-v3.js?v=3"></script><link rel="stylesheet" href="../ct-acceso-tactil.css?v=1"></head><body>
 <header><div><h1>📒 Módulo Inventario</h1><small>CD Girardota · Control por SKU</small></div><div class="header-v3-actions"><label class="theme-picker">Tema <select data-theme-picker aria-label="Tema visual"><option value="oscuro">Oscuro</option><option value="claro">Claro</option><option value="grafito">Grafito</option></select></label><a href="../index.html">← Control de Transportes</a></div></header>
@@ -362,9 +367,9 @@ body.focus-count #rcTools{display:none}body.focus-count #invOfflineBanner{paddin
  <div class="wrap"><table style="min-width:600px"><thead><tr><th>PESTAÑA</th><th>ARCHIVO ACTIVO</th><th>FECHA</th><th>SKU EXCEL</th><th>SKU MANUALES</th></tr></thead><tbody id="opsCentralRows"></tbody></table></div>
  </div>
  <div id="opsDetailView"><div class="opsHead">
-  <span id="opsTotal" class="opsTotal"></span>
+  <span id="opsTotal" class="opsTotal"></span><button id="pfDeleteAll" class="danger hidden" type="button">Eliminar todo</button>
  </div>
- <div class="wrap"><table><thead><tr><th>SKU</th><th>DESCRIPCIÓN</th><th>CANT UNDS</th><th>CANT CAJ</th><th>UNDS X CAJ</th><th>CANT EST</th><th>UNDS X EST</th><th>TOTAL UNIDADES</th><th>NOVEDAD</th><th>ORIGEN</th></tr></thead><tbody id="opsExcelRows"></tbody></table></div></div>
+ <div class="wrap"><table><thead><tr><th>SKU</th><th>DESCRIPCIÓN</th><th>CANT UNDS</th><th>CANT CAJ</th><th>UNDS X CAJ</th><th>CANT EST</th><th>UNDS X EST</th><th>TOTAL UNIDADES</th><th>NOVEDAD</th><th>ORIGEN</th><th id="pfDeleteActionHeader" class="hidden">ACCIONES</th></tr></thead><tbody id="opsExcelRows"></tbody></table></div></div>
 </section>
 <div class="summary"><div class="metric"><b id="metricRows">0</b><span>SKU registrados en esta pestaña</span></div><div class="metric"><b id="metricInBd">0</b><span>SKU encontrados en BD</span></div><div class="metric"><b id="metricMissing">0</b><span>SKU sin coincidencia en BD</span></div></div>
 <div class="controls"><input type="search" id="search" placeholder="Buscar SKU o descripción" aria-label="Filtrar registros"><button type="button" id="addRow">＋ Agregar SKU</button><button type="button" class="secondary" id="downloadCurrent">⬇ Descargar pestaña Excel</button><button type="button" class="secondary" id="crossToggle">⇄ Ver/ocultar cruce por SKU</button><span id="bdFileTools" class="hidden"><input type="file" id="bdFile" accept=".xlsx,.xls" aria-label="Excel base de datos"><button type="button" id="uploadBD">⬆ Cargar Excel a BD</button><button type="button" class="secondary" id="downloadBD">⬇ Descargar BD</button><button type="button" class="danger" id="deleteBD">Eliminar archivo BD</button></span></div>
@@ -410,7 +415,7 @@ const countLike=()=>section==='CONTEOS'||section===RECOUNT;
 const selectedTypes=()=>section===RECOUNT?RC_TYPES:COUNT_TYPES;
 let countSyncTimer=null,countSyncBusy=false,countSyncOnline=true,countMutationBusy=false,isInventoryAdmin=false,adjustMode=false,adjustTarget=null;
 let zexiData=[],partidasData=[];
-let opsHistorySaving=false,masterBusy=false;
+let opsHistorySaving=false,masterBusy=false,pfDeleteBusy=false,inventoryRefreshBusy=false;
 let opsExcel={admin:false,can_upload:false,can_delete:false,batches:{}},opsExcelReady=false,opsExcelProblem='',opsFetchVersion=0,opsBusy=false,opsUsers=[];
 const OPS_HEADERS=['SKU','DESCRIPCION','CANT UNDS','CANT CAJ','UNDS X CAJ','CANT EST','UNDS X EST','TOTAL UNIDADES','NOVEDAD'];
 let historyRecords=[],historyLoaded=false,historyBusy=false,historyClearing=false,historyRenderRows=[],historyRenderPeriods=[];
@@ -533,7 +538,7 @@ async function load(){
 // Se consulta solo el agregado autorizado mediante PIN (RPC), sin exponer movimientos individuales.
 function stopCountSync(){if(countSyncTimer!==null){clearInterval(countSyncTimer);countSyncTimer=null;}}
 async function syncCountSummaries(force=false){
- if(!pin||countSyncBusy||offlineLimited||(!force&&document.visibilityState==='hidden'))return;
+ if(!pin||countSyncBusy||pfDeleteBusy||offlineLimited||(!force&&document.visibilityState==='hidden'))return;
  if(!navigator.onLine){offlineMode();return;}
  countSyncBusy=true;
  try{
@@ -572,7 +577,7 @@ function startCountSync(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&pin)syncCountSummaries(true)});
 window.addEventListener('online',()=>{if(pin)syncOffline(true)});
 window.addEventListener('offline',()=>{offlineMode();renderQueue()});
-function selectTab(tab,sub){if(countMutationBusy||rcBusy||offlineLimited&&tab!=='CONTEOS'&&tab!==RECOUNT)return;const previous=section;stopCountVoice();$('opsFile').value='';$('opsRights').classList.add('hidden');opsMessage('');if($('externalFile'))$('externalFile').value='';section=tab;if(tab==='SEGUIMIENTO')historyLoaded=false;if(tab===CENTRAL||tab==='ZEXI'||tab==='PARTIDAS'||tab==='BD')status('');subsection=tab===RECOUNT?(RC_TYPES.includes(sub)?sub:'PFN'):tab==='CONTEOS'?(COUNT_TYPES.includes(sub)?sub:'PET'):'';if(tab!==previous){rcHistoryId='';rcHistoryRows=[];} $('search').value='';clearCountForm();render();if(section===RECOUNT&&!offlineLimited)refreshRecount();}
+function selectTab(tab,sub){if(countMutationBusy||rcBusy||pfDeleteBusy||offlineLimited&&tab!=='CONTEOS'&&tab!==RECOUNT)return;const previous=section;stopCountVoice();$('opsFile').value='';$('opsRights').classList.add('hidden');opsMessage('');if($('externalFile'))$('externalFile').value='';section=tab;if(tab==='SEGUIMIENTO')historyLoaded=false;if(tab===CENTRAL||tab==='ZEXI'||tab==='PARTIDAS'||tab==='BD')status('');subsection=tab===RECOUNT?(RC_TYPES.includes(sub)?sub:'PFN'):tab==='CONTEOS'?(COUNT_TYPES.includes(sub)?sub:'PET'):'';if(tab!==previous){rcHistoryId='';rcHistoryRows=[];} $('search').value='';clearCountForm();render();if(section===RECOUNT&&!offlineLimited)refreshRecount();}
 function renderTabs(){const bar=$('mainTabs');bar.replaceChildren();for(const t of (offlineLimited?['CONTEOS',RECOUNT]:TABS)){if(!offlineLimited&&!visible.has(t))continue;const b=mk('button','tab'+(section===t?' active':''),t);b.type='button';b.addEventListener('click',()=>selectTab(t));bar.append(b)}const vs=$('visibilityOptions');vs.replaceChildren();for(const t of TABS){const lab=mk('label'),cb=mk('input');cb.type='checkbox';cb.checked=visible.has(t);cb.addEventListener('change',()=>{if(cb.checked)visible.add(t);else if(visible.size>1)visible.delete(t);else{cb.checked=true;status('Debe permanecer visible al menos una pestaña.',true);return}if(!visible.has(section)){selectTab([...visible][0]);}else render()});lab.append(cb,document.createTextNode(' '+t));vs.append(lab)}
 const sbBar=$('conteosTabs');sbBar.classList.toggle('hidden',!countLike());sbBar.replaceChildren();if(countLike())for(const t of selectedTypes()){const b=mk('button','tab sub'+(subsection===t?' active':''),t);b.type='button';b.addEventListener('click',()=>selectTab(section,t));sbBar.append(b)}}
 function render(){
@@ -593,6 +598,7 @@ function render(){
  $('sectionHint').textContent=isCentral?'Carga el Excel Partidas INV una sola vez y distribuye automáticamente sus cinco hojas.':isExternal?(section==='ZEXI'?'Saldo por Material (A) y Total General (H), sin decimales.':'Movimientos firmados por SKU; conversión con Factor (D) y Un x Est (G) de BD.'):isBD?'BD: Código (A), Descripción (B) y Flia (C).':isHistory?'Comparativo por SKU y fecha de los cierres guardados.':isDaily?'Consolidado con todos los SKU de ZEXI, alimentado por los conteos y las cinco pestañas de novedades.':'Registra cantidades adicionales por SKU: cada ingreso se suma al acumulado existente. La descripción se obtiene de BD.';
  $('bdFileTools').classList.toggle('hidden',!isBD);$('uploadBD').disabled=!isInventoryAdmin||masterBusy;$('deleteBD').disabled=!isInventoryAdmin||masterBusy||!rows.some(r=>r.seccion==='BD');$('operationForm').classList.toggle('hidden',!OPS.includes(section));$('operationName').textContent=section;
  $('opsExcelPanel').classList.toggle('hidden',!OPS.includes(section)&&!isCentral);$('opsManualTitle').classList.toggle('hidden',!OPS.includes(section));if(OPS.includes(section)||isCentral)renderOpsPanel();
+ if(pfDeleteBusy)$('opSave').disabled=true;
  const data=getRows(),bd=bdMap(),term=$('search').value.toLowerCase().trim(),filtered=data.filter(r=>[r.sku,bdDesc(r.sku),r.descripcion].some(v=>String(v||'').toLowerCase().includes(term)));
  $('sectionCount').textContent=isCentral?Object.keys(opsExcel.batches||{}).length+' de 5 hojas con carga':isExternal?((section==='ZEXI'?zexiData:partidasData).length+' registros'):((isDaily?dailyData().length:isHistory?historyRecords.length:OPS.includes(section)?combinedOps(section).length:data.length)+' SKU');
  const metricData=OPS.includes(section)?combinedOps(section):data; $('metricRows').textContent=metricData.length;$('metricInBd').textContent=metricData.filter(r=>bd.has(normalizeSku(r.sku))).length;$('metricMissing').textContent=metricData.filter(r=>!bd.has(normalizeSku(r.sku))).length;
@@ -624,7 +630,7 @@ function render(){
     const c2=mk('td','calculated-num total-num',String(v.total));c2.title='CANT UNDS + UNDS X CAJ + UNDS X EST';tr.append(c2);
    }
   }
-  const td=mk('td');if(OPS.includes(section)&&isInventoryAdmin){const adj=mk('button','adjust-edit','✎ Ajustar');adj.type='button';adj.addEventListener('click',()=>openAdjustment(section,r.sku,''));td.append(adj,document.createTextNode(' '));}const del=mk('button','danger','Eliminar');del.type='button';del.addEventListener('click',async()=>{if(!confirm('¿Eliminar SKU '+r.sku+' de '+section+'?'))return;try{await rpc('ct_inventory_row_delete',{p_seccion:r.seccion,p_subseccion:r.subseccion||'',p_sku:r.sku});await load();render();status('Registro eliminado.')}catch(e){status(e.message,true)}});td.append(del);tr.append(td);$('gridRows').append(tr);
+  const td=mk('td');if(OPS.includes(section)&&isInventoryAdmin){const adj=mk('button','adjust-edit','✎ Ajustar');adj.type='button';adj.addEventListener('click',()=>openAdjustment(section,r.sku,''));td.append(adj,document.createTextNode(' '));}if(isPfSection(section)){if(pfDeletePermitted())td.append(pfSkuButton(section,r.sku));}else{const del=mk('button','danger','Eliminar');del.type='button';del.addEventListener('click',async()=>{if(!confirm('¿Eliminar SKU '+r.sku+' de '+section+'?'))return;try{await rpc('ct_inventory_row_delete',{p_seccion:r.seccion,p_subseccion:r.subseccion||'',p_sku:r.sku});await load();render();status('Registro eliminado.')}catch(e){status(e.message,true)}});td.append(del);}tr.append(td);$('gridRows').append(tr);
  }
  if(!filtered.length){const tr=mk('tr'),td=mk('td','',data.length?'Sin coincidencias.':'No hay registros.');td.colSpan=labels.length;td.style.padding='20px';tr.append(td);$('gridRows').append(tr)}
  if(!$('crossPanel').classList.contains('hidden'))renderCross();
@@ -670,10 +676,72 @@ function opsConversionProblem(){
 }
 function opsMessage(s,bad=false){const el=$('opsMessage');el.textContent=s;el.dataset.error=String(bad);}
 function opsFmt(n){return new Intl.NumberFormat('es-CO',{maximumFractionDigits:6}).format(n);}
+function isPfSection(sec){return sec==='PFN'||sec==='PNC';}
+function pfDeletePermitted(){return isPfSection(section)&&!!pin&&!offlineLimited&&opsExcelReady&&opsExcel.can_delete===true;}
+function pfDeleteBlocked(){return pfDeleteBusy||saving||opsBusy||rcBusy||masterBusy||inventoryRefreshBusy||!navigator.onLine;}
+function pfSkuButton(sec,sku){
+ const b=mk('button','danger pfDeleteSku','Eliminar SKU');b.type='button';b.disabled=pfDeleteBlocked();
+ b.title='Eliminar todo el acumulado de '+sku+' en '+sec;
+ b.setAttribute('aria-label','Eliminar SKU '+sku+' de '+sec);
+ b.addEventListener('click',()=>void deletePfInventory(sec,normalizeSku(sku)));return b;
+}
+async function deletePfInventory(sec,sku=null){
+ if(sec!==section||!pfDeletePermitted())return;
+ if(pfDeleteBlocked()){opsMessage(navigator.onLine?'Espera a que termine la operación en curso.':'Conéctate a internet para eliminar registros.',true);return;}
+ if(sku!==null&&(!sku||sku.length>80))return;
+ const actor=pin,all=sku===null;
+ pfDeleteBusy=true;render();opsMessage('Consultando los datos vigentes para eliminar…');
+ let attempted=false,confirmed=false;
+ try{
+  // Si se estaba sincronizando la vista, dejar terminar esa consulta antes
+  // de continuar; no se inicia otra sincronización periódica durante el borrado.
+  for(let i=0;countSyncBusy&&i<50;i++)await new Promise(resolve=>setTimeout(resolve,100));
+  if(countSyncBusy)throw Error('Hay una actualización en curso. Intenta nuevamente.');
+  if(actor!==pin||section!==sec||offlineLimited||!navigator.onLine)return;
+  const params={p_seccion:sec,p_sku:sku};
+  const preview=await rpc('ct_inv_pfn_pnc_delete_r1',{...params,p_action:'preview'});
+  if(actor!==pin||section!==sec||offlineLimited)return;
+  if(preview?.ok!==true||preview.seccion!==sec||preview.sku!==sku||typeof preview.token!=='string'||!Number.isInteger(preview.sku_count)||!Number.isInteger(preview.manual_count)||!Number.isInteger(preview.excel_count))throw Error('No se pudo confirmar la vista previa.');
+  if(preview.sku_count===0){await load();opsMessage('No hay registros para eliminar en '+sec+'.');return;}
+  if((!all&&preview.sku_count!==1)||preview.manual_count<0||preview.excel_count<0)throw Error('Vista previa inválida.');
+  const label=all?'TODOS los '+preview.sku_count+' SKU de '+sec:'el SKU '+sku+' de '+sec;
+  const details='Se eliminarán '+preview.manual_count+' registro(s) manuales o de recuento publicado y '+preview.excel_count+' fila(s) Excel.\n'+(all?'Se vaciará la pestaña completa, incluso los registros ocultos por la búsqueda.\n':'')+'No se eliminará la otra pestaña, la BD, los conteos, los borradores de recuento ni los cierres históricos.';
+  if(!confirm('¿Eliminar '+label+'?\n'+details)){opsMessage('Eliminación cancelada.');return;}
+  const phrase=all?'BORRAR '+sec:'ELIMINAR SKU';
+  if(all&&prompt('Escribe '+phrase+' para confirmar el borrado total.')!==phrase){opsMessage('Eliminación cancelada.');return;}
+  if(actor!==pin||section!==sec||offlineLimited||!navigator.onLine)return;
+  attempted=true;opsMessage('Eliminando y guardando respaldo…');
+  const out=await rpc('ct_inv_pfn_pnc_delete_r1',{...params,p_action:'delete',p_token:preview.token,p_confirm:phrase});
+  if(actor!==pin)return;
+  if(out?.ok!==true||out.seccion!==sec||out.sku!==sku||out.sku_count!==preview.sku_count||typeof out.backup_id!=='string')throw Error('El servidor no confirmó el borrado.');
+  confirmed=true;
+  // La base confirmó la operación. Recargar ambas fuentes reales y
+  // recalcular el acumulado; no basta con ocultar la fila localmente.
+  await load();
+  if(actor!==pin)return;
+  if(!opsExcelReady)throw Error('No se pudo verificar la carga Excel actual.');
+  opsMessage(all?'✓ '+sec+' vacía: '+out.sku_count+' SKU eliminados.':'✓ SKU '+sku+' eliminado de '+sec+'.');
+ }catch(e){
+  if(actor===pin){
+   if(attempted){
+    // Una pérdida de respuesta no autoriza repetir el borrado a ciegas.
+    try{await load();}catch(_){opsExcelReady=false;}
+   }
+   opsMessage(confirmed?'Eliminación confirmada. Actualiza para consultar el resultado: '+(e.message||e):'No se pudo '+(attempted?'confirmar el borrado':'preparar la eliminación')+': '+(e.message||e)+(attempted?' Revisa los datos antes de intentar otra vez.':''),true);
+  }
+ }finally{
+  pfDeleteBusy=false;if(actor===pin){render();opUpdateDesc();}
+ }
+}
 function renderOpsPanel(){
  const central=section===CENTRAL;
+ const pfActions=pfDeletePermitted();
+ $('pfDeleteAll').classList.toggle('hidden',!pfActions);
+ $('pfDeleteActionHeader').classList.toggle('hidden',!pfActions);
+ $('pfDeleteAll').textContent='Eliminar todo '+section;
+ $('pfDeleteAll').disabled=!pfActions||pfDeleteBlocked()||!combinedOps(section).length;
  if(!OPS.includes(section)&&!central)return;
- $('opsFileControls').classList.toggle('hidden',!central);$('opsFileInfo').classList.toggle('hidden',!central);$('opsMessage').classList.toggle('hidden',!central);
+ $('opsFileControls').classList.toggle('hidden',!central);$('opsFileInfo').classList.toggle('hidden',!central);$('opsMessage').classList.toggle('hidden',!central&&!isPfSection(section));
  $('opsCentralSummary').classList.toggle('hidden',!central);
  $('opsDetailView').classList.toggle('hidden',central);
  $('opsUploadAll').textContent='⬆ Cargar archivo Partidas INV';
@@ -716,9 +784,9 @@ function renderOpsPanel(){
   total+=v.total;
   const values=[r.sku,b?.descripcion||r.descripcion,r.cantidad_un,r.cantidad,missingFactor?'Revisar BD':v.fromBox,r.ca_cantidad_est,missingFactor?'Revisar BD':v.fromPallet,missingFactor?'Revisar BD':v.total,r.novedad||''];
   values.forEach((val,i)=>tr.append(mk('td',i>=2&&i<=7?'opnum'+(i===7?' total-num':''):'',typeof val==='number'?opsFmt(val):String(val??''))));
-  const td=mk('td');td.append(mk('span','opsTag',r._source));tr.append(td);body.append(tr);
+  const td=mk('td');td.append(mk('span','opsTag',r._source));tr.append(td);if(pfActions){const action=mk('td');action.append(pfSkuButton(section,r.sku));tr.append(action);}body.append(tr);
  }
- if(!visibleRows.length){const tr=mk('tr'),td=mk('td','',source.length?'Sin coincidencias.':'No hay cantidades registradas.');td.colSpan=10;tr.append(td);body.append(tr);}
+ if(!visibleRows.length){const tr=mk('tr'),td=mk('td','',source.length?'Sin coincidencias.':'No hay cantidades registradas.');td.colSpan=pfActions?11:10;tr.append(td);body.append(tr);}
  $('opsTotal').textContent=(!opsExcelReady?'Sin verificar · ':invalid?'Revisar BD · ':'')+visibleRows.length+' SKU · '+(invalid?'Total no disponible':'Total unidades: '+opsFmt(total))+(term?' (filtrado)':'');
  $('sectionCount').textContent=all.length+' SKU';$('metricRows').textContent=all.length;$('metricInBd').textContent=all.filter(r=>bd.has(r.sku)).length;$('metricMissing').textContent=all.filter(r=>!bd.has(r.sku)).length;
 }
@@ -966,8 +1034,10 @@ async function uploadExternal(){if(masterBusy)return;const file=$('externalFile'
  }catch(e){status('Error al cargar '+sec+': '+e.message,true)}finally{masterBusy=false;render();}}
 function downloadExternal(){const isZ=section==='ZEXI',data=isZ?zexiData:partidasData;if(!data.length){status('Sin registros para descargar.',true);return;}const headers=isZ?['SKU','DESCRIPCIÓN','TOTAL GENERAL']:['TRANSPORTE/DOCUMENTO','SKU','DESCRIPCIÓN','CANT UNDS','CANT CAJ','UNDS X CAJ','CANT EST','UNDS X EST','TOTAL UNDS','NOVEDAD'];const arr=data.map(r=>isZ?[r.sku,bdDesc(r.sku)||r.descripcion,r.total_general]:(()=>{const v=unitValues(r.sku,numerical(r.cant_unds),numerical(r.cant_caj),numerical(r.cant_est));return [r.documento,r.sku,bdDesc(r.sku),r.cant_unds,r.cant_caj,v.fromBox,r.cant_est,v.fromPallet,v.total,r.novedad||'']})());const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([headers,...arr]);ws['!cols']=headers.map((_,i)=>({wch:i===2?42:20}));XLSX.utils.book_append_sheet(wb,ws,section);XLSX.writeFile(wb,'Inventario_'+section+'.xlsx');}
 async function saveRecord(item,oldSku='',rerender=true){
+ if(pfDeleteBusy)throw Error('Espera a que termine la eliminación.');
  if(saving)throw Error('Ya se está guardando otro registro.');saving=true;
- try{await rpc('ct_inventory_row_save_v2',{p_seccion:item.seccion,p_subseccion:item.subseccion||'',p_sku:normalizeSku(item.sku),p_descripcion:clean(item.descripcion),p_cantidad_un:clean(item.cantidad_un),p_cantidad:clean(item.cantidad),p_ca_cantidad_est:clean(item.ca_cantidad_est),p_novedad:clean(item.novedad),p_familia:clean(item.familia),p_old_sku:oldSku});await load();if(rerender)render()}finally{saving=false}
+ try{await rpc('ct_inventory_row_save_v2',{p_seccion:item.seccion,p_subseccion:item.subseccion||'',p_sku:normalizeSku(item.sku),p_descripcion:clean(item.descripcion),p_cantidad_un:clean(item.cantidad_un),p_cantidad:clean(item.cantidad),p_ca_cantidad_est:clean(item.ca_cantidad_est),p_novedad:clean(item.novedad),p_familia:clean(item.familia),p_old_sku:oldSku});await load();}finally{saving=false}
+ if(rerender&&pin)render();
 }
 async function addRow(){const sku=normalizeSku(prompt('Ingresa el SKU para '+section+':')||'');if(!sku)return;if(getRows().some(r=>normalizeSku(r.sku)===sku)){status('SKU ya registrado.',true);return;}const b=bdMap().get(sku);if(!b){status('SKU '+sku+' no existe en BD. Primero carga el archivo maestro.',true);return}try{await saveRecord({seccion:section,subseccion:'',sku,descripcion:b.descripcion,cantidad_un:'',cantidad:'',ca_cantidad_est:'',novedad:''});status('SKU '+sku+' agregado.')}catch(e){status(e.message,true)}}
 function excelRows(data){return data.map(r=>{const v=unitValues(r.sku,numerical(r.cantidad_un),numerical(r.cantidad),numerical(r.ca_cantidad_est),r.extra_box_units,r.extra_pallet_units);return {'SKU':r.sku,'DESCRIPCION':bdDesc(r.sku)||r.descripcion,'CANT UNDS':numerical(r.cantidad_un),'CANT CAJ':numerical(r.cantidad),'UNDS X CAJ':v.fromBox,'CANT EST':numerical(r.ca_cantidad_est),'UNDS X EST':v.fromPallet,'TOTAL UNIDADES':v.total,'NOVEDAD':r.novedad||''}})}
@@ -1083,9 +1153,9 @@ $('copyCountLink').addEventListener('click',async()=>{const link=new URL('conteo
 $('focusEnter').addEventListener('click',()=>setFocusMode(true));
 $('focusExit').addEventListener('click',()=>setFocusMode(false));
 
-function opUpdateDesc(){const sku=normalizeSku($('opSku').value),bd=bdMap().get(sku);$('opDescription').textContent=!sku?'Ingresa un SKU para consultar la descripción en BD.':bd?'✓ '+bd.descripcion:'⚠ SKU no encontrado en BD. Carga la BD antes de registrarlo.';$('opDescription').dataset.error=String(!!sku&&!bd);$('opSave').disabled=!bd;}
+function opUpdateDesc(){const sku=normalizeSku($('opSku').value),bd=bdMap().get(sku);$('opDescription').textContent=!sku?'Ingresa un SKU para consultar la descripción en BD.':bd?'✓ '+bd.descripcion:'⚠ SKU no encontrado en BD. Carga la BD antes de registrarlo.';$('opDescription').dataset.error=String(!!sku&&!bd);$('opSave').disabled=!bd||saving||pfDeleteBusy;}
 $('opSku').addEventListener('input',opUpdateDesc);
-$('operationForm').addEventListener('submit',async e=>{e.preventDefault();if(!OPS.includes(section))return;const sku=normalizeSku($('opSku').value),bd=bdMap().get(sku);if(!bd){status('SKU no encontrado en BD.',true);return;}const parse=id=>{const x=$(id).value.trim().replace(',','.');if(!x)return 0;const n=Number(x);if(!Number.isFinite(n)||n<0||n>1e12)throw Error('Cantidad inválida: '+id);return n;};const btn=$('opSave');try{const und=parse('opUnd'),caj=parse('opCaj'),est=parse('opEst');if(und+caj+est===0)throw Error('Registra al menos una cantidad mayor que cero.');btn.disabled=true;await rpc('ct_inventory_operation_add',{p_seccion:section,p_sku:sku,p_unds:und,p_cajas:caj,p_estibas:est,p_novedad:$('opNovedad').value.trim()});await load();render();$('operationForm').reset();opUpdateDesc();status('Cantidades acumuladas para SKU '+sku+' en '+section+'.');}catch(err){status('No se pudieron guardar las cantidades: '+err.message,true);}finally{btn.disabled=false;}});
+$('operationForm').addEventListener('submit',async e=>{e.preventDefault();if(!OPS.includes(section)||saving||pfDeleteBusy)return;const sku=normalizeSku($('opSku').value),bd=bdMap().get(sku);if(!bd){status('SKU no encontrado en BD.',true);return;}const parse=id=>{const x=$(id).value.trim().replace(',','.');if(!x)return 0;const n=Number(x);if(!Number.isFinite(n)||n<0||n>1e12)throw Error('Cantidad inválida: '+id);return n;};const btn=$('opSave');try{const und=parse('opUnd'),caj=parse('opCaj'),est=parse('opEst');if(und+caj+est===0)throw Error('Registra al menos una cantidad mayor que cero.');saving=true;btn.disabled=true;await rpc('ct_inventory_operation_add',{p_seccion:section,p_sku:sku,p_unds:und,p_cajas:caj,p_estibas:est,p_novedad:$('opNovedad').value.trim()});await load();render();$('operationForm').reset();opUpdateDesc();status('Cantidades acumuladas para SKU '+sku+' en '+section+'.');}catch(err){status('No se pudieron guardar las cantidades: '+err.message,true);}finally{saving=false;if(pin&&isPfSection(section))render();opUpdateDesc();}});
 // Voz es opcional y requiere permiso explícito de micrófono.
 // No se envían datos a Supabase desde el dictado; CONTAR sigue siendo el único guardado.
 const CountSpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1185,7 +1255,7 @@ function renderQueue(){
  $('invQueueCount').textContent=localPending.length+' registro(s) local(es) pendiente(s)';
  $('invSync').disabled=offlineSyncBusy||!navigator.onLine||!pin;
  const list=$('invQueueRows');list.replaceChildren();for(const q of localPending){const d=q.data;list.append(mk('li','',d?(d.tipo||d.subseccion)+' · '+d.sku+' · U '+d.unds+' / C '+d.cajas+' / E '+d.estibas+' · '+new Date(d.captured_at).toLocaleString('es-CO',{timeZone:'America/Bogota'})+(q.error?' · '+q.error:''):'Registro cifrado pendiente de revisión'));}
- $('toggleVisibility').disabled=offlineLimited;$('refresh').disabled=offlineLimited&&!navigator.onLine;if(offlineLimited){$('visibility').classList.add('hidden');$('mainTabs').classList.remove('hidden');$('syncInfo').textContent='● Sin conexión · datos locales';$('syncInfo').style.color='#ad2a2a';}
+ $('toggleVisibility').disabled=offlineLimited;$('refresh').disabled=pfDeleteBusy||inventoryRefreshBusy||offlineLimited&&!navigator.onLine;if(offlineLimited){$('visibility').classList.add('hidden');$('mainTabs').classList.remove('hidden');$('syncInfo').textContent='● Sin conexión · datos locales';$('syncInfo').style.color='#ad2a2a';}
 }
 async function loadQueue(){const session=offlineSession;if(!session)return;try{const pending=await OFF.list(session);if(session!==offlineSession)return;localPending=pending;renderQueue();if(offlineLimited&&countLike()){renderCountSummary();$('sectionCount').textContent=$('countsTotal').textContent;}renderRecountTools();}catch(e){offlineProblem=e.message;renderQueue();}}
 function stopOfflineSync(){if(offlineTimer)clearInterval(offlineTimer);offlineTimer=null;}
@@ -1253,13 +1323,14 @@ $('toggleVisibility').addEventListener('click',()=>$('visibility').classList.tog
 $('collapseTabs').addEventListener('click',()=>{const bar=$('mainTabs');bar.classList.toggle('hidden');$('collapseTabs').textContent=bar.classList.contains('hidden')?'▾ Mostrar barra':'▴ Ocultar barra'});
 $('search').addEventListener('input',render);
 $('addRow').addEventListener('click',addRow);
-$('refresh').addEventListener('click',async()=>{try{await syncOffline(true);if(offlineLimited){status('Sin conexión: pendientes locales conservados.');return;}await load();render();if(section===RECOUNT)await refreshRecount();status('Información actualizada desde la base compartida.');}catch(e){status('No se pudo actualizar: '+(e?.message||e)+'. La sesión continúa abierta.',true)}});
+$('refresh').addEventListener('click',async()=>{if(pfDeleteBusy||inventoryRefreshBusy)return;inventoryRefreshBusy=true;renderQueue();try{await syncOffline(true);if(offlineLimited){status('Sin conexión: pendientes locales conservados.');return;}await load();render();if(section===RECOUNT)await refreshRecount();status('Información actualizada desde la base compartida.');}catch(e){status('No se pudo actualizar: '+(e?.message||e)+'. La sesión continúa abierta.',true)}finally{inventoryRefreshBusy=false;render();}});
 $('downloadCurrent').addEventListener('click',()=>{if(OPS.includes(section)&&(!opsExcelReady||opsConversionProblem())){status('No se ha verificado el Excel o su conversión. Actualiza antes de descargar.',true);return;}download(OPS.includes(section)?combinedOps(section):getRows(),'Inventario_'+(section==='CONTEOS'?subsection:section)+'.xlsx')});
 $('downloadBD').addEventListener('click',downloadBD);
 $('deleteBD').addEventListener('click',()=>clearMaster('BD'));
 $('externalDelete').addEventListener('click',()=>clearMaster(section));
 $('opsUploadAll').addEventListener('click',()=>uploadOpsExcel(true));
 $('opsDelete').addEventListener('click',deleteOpsExcel);
+$('pfDeleteAll').addEventListener('click',()=>void deletePfInventory(section,null));
 $('opsPermissions').addEventListener('click',openOpsRights);
 $('opsCloseRights').addEventListener('click',()=>$('opsRights').classList.add('hidden'));
 $('opsUser').addEventListener('change',showOpsRights);
