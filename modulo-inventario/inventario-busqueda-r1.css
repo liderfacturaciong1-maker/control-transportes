@@ -1,0 +1,28 @@
+/* El buscador usa las variables del tema actual de Inventario y Solo conteo. */
+#countEntryForm .ctProductFinder{grid-column:1/-1;min-width:0;display:grid;gap:7px;color:var(--ink,#193d56)}
+#countEntryForm .ctProductFinder [hidden],#countEntryForm .ctProductSkuHidden{display:none!important}
+#countEntryForm .ctProductModes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#countEntryForm button.ctProductMode{min-height:40px;padding:8px 6px;border:1px solid var(--line,#c8dce9);background:var(--secondary,#e8f4fb);color:var(--ink,#193d56);border-radius:9px;font-weight:800;font-size:13px}
+#countEntryForm button.ctProductMode[aria-pressed="true"]{background:var(--accentGold,#fcd039);border-color:#e4b727;color:#17232d}
+#countEntryForm .ctProductPanel{display:grid;gap:7px;border:1px solid var(--line,#c8dce9);background:var(--surface,#fff);border-radius:12px;padding:10px;min-width:0}
+#countEntryForm .ctProductLabel{display:grid;gap:4px;color:var(--muted,#53748b);font-size:11px;font-weight:800;min-width:0}
+#countEntryForm .ctProductQuery{width:100%;min-width:0;min-height:44px;font-size:16px!important;padding:8px 10px;border:1px solid var(--line,#c8dce9);background:var(--surface,#fff);color:var(--ink,#193d56);border-radius:9px}
+#countEntryForm .ctProductFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#countEntryForm select.ctProductFilter{background:var(--surface,#fff);color:var(--ink,#193d56);border:1px solid var(--line,#c8dce9);border-radius:8px;width:100%;min-width:0;min-height:40px;padding:6px 4px;font-size:16px!important}
+#countEntryForm .ctProductInfo{font-size:11px;line-height:1.35;color:var(--muted,#53748b);overflow-wrap:anywhere}
+#countEntryForm .ctProductResults{display:grid;gap:5px;max-height:min(32vh,230px);overflow:auto;overscroll-behavior:contain;scrollbar-color:var(--muted,#7295ac) transparent}
+#countEntryForm button.ctProductResult{background:var(--panel,#f2f8fc);color:var(--ink,#193d56);border:1px solid var(--line,#c8dce9);padding:9px 10px;border-radius:9px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;min-height:53px;width:100%;min-width:0;white-space:normal}
+#countEntryForm button.ctProductResult:hover,#countEntryForm button.ctProductResult:focus-visible{outline:2px solid var(--accent,#196989);outline-offset:-2px}
+#countEntryForm .ctProductDesc{font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+#countEntryForm .ctProductMeta{font-size:11px;line-height:1.25;color:var(--muted,#53748b);overflow-wrap:anywhere}
+#countEntryForm button.ctProductMore,#countEntryForm button.ctProductChange{background:var(--secondary,#e8f4fb);color:var(--ink,#193d56);border:1px solid var(--line,#c8dce9);min-height:36px;padding:6px 8px;font-size:12px;font-weight:800}
+#countEntryForm .ctProductChange{justify-self:start}
+#countEntryForm .ctProductFinder button:disabled{opacity:.55;cursor:not-allowed}
+#countEntryForm #countSku[readonly]{background:var(--panel,#f2f8fc);color:var(--ink,#193d56)}
+@media(max-width:700px){
+ #countEntryForm .ctProductPanel{padding:7px;gap:5px}
+ #countEntryForm button.ctProductMode{min-height:38px}
+ #countEntryForm .ctProductResults{max-height:min(30vh,200px)}
+ body.focus-count.keyboard-open #countEntryForm .ctProductResults{max-height:min(28vh,150px)}
+ #countEntryForm select.ctProductFilter{min-height:36px}
+}
