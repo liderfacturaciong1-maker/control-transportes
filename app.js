@@ -177,6 +177,7 @@ function configured(){return cfg.SUPABASE_URL&&!cfg.SUPABASE_URL.includes("TU-PR
 // Seguimiento T1 v5.71: carga independiente y persistente de Despachos y Tránsitos.
 const t1Settings={despachos:{file:'t1DespachosFile',button:'t1DespachosUpload',remove:'t1DespachosDelete',info:'t1DespachosInfo',preview:'t1DespachosPreview',sheet:'Despachos'},transitos:{file:'t1TransitosFile',button:'t1TransitosUpload',remove:'t1TransitosDelete',info:'t1TransitosInfo',preview:'t1TransitosPreview',sheet:'Transitos'}};
 const t1Cached={};
+const t1FileState={despachos:'idle',transitos:'idle'};let t1FileLoadVersion=0;
 function t1Message(s,err=false){const e=$('t1FileStatus');if(e){e.textContent=s;e.style.color=err?'#ac2a2a':'#23516f';}}
 function t1Escape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function t1Quantity(value){
@@ -192,7 +193,7 @@ function t1Quantity(value){
 
 function t1Recount(kind,data){
  const c=t1Settings[kind],preview=$(c.preview);if(!preview)return;
- if(!data?.rows?.length){preview.innerHTML='<p style="padding:14px;color:#607f95">Sin materiales cargados.</p>';return;}
+ if(!data?.rows?.length){preview.innerHTML='<p style="padding:14px;color:#607f95">'+t1Escape(t1FileState[kind]==='loading'?'Consultando materiales…':t1FileState[kind]==='error'?'No fue posible consultar los materiales.':'Sin materiales cargados.')+'</p>';return;}
  const headers=(data.headers||[]).map(x=>String(x??'').trim().toUpperCase());
  const mi=headers.indexOf('MATERIAL'),di=headers.indexOf('DESCRIPCION'),qi=headers.indexOf('CANTIDAD');
  if([mi,di,qi].some(i=>i<0)){preview.textContent='No se encontraron las columnas MATERIAL, DESCRIPCION y Cantidad.';return;}
@@ -271,10 +272,13 @@ function t1ShowSummary(){
  dialog.querySelector('[data-close-t1summary]')?.focus();
 }
 
+function t1ArrivalHeaders(data){return (data?.headers||[]).map(x=>String(x??'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));}
+function t1ArrivalColumn(headers,...names){return names.map(n=>headers.indexOf(n)).find(i=>i>=0)??-1;}
 function t1ArrivalDetails(kind,by,value){
  const data=t1Cached[kind];if(!data?.rows)return;
- const h=(data.headers||[]).map(x=>String(x??'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
- const col=n=>h.indexOf(n);const groupCol=col(by==='entrega'?'NO ENTREGA':'FACTURA');
+ const h=t1ArrivalHeaders(data);
+ const col=n=>h.indexOf(n);const groupCol=by==='entrega'?t1ArrivalColumn(h,'NO ENTREGA','N° ENTREGA','Nº ENTREGA','N ENTREGA','ENTREGA'):col('FACTURA');
+ if(groupCol<0)return;
  const matches=data.rows.filter(r=>String(r[groupCol]??'').trim()===value);
  const format=new Intl.NumberFormat('es-CO',{maximumFractionDigits:3});
  let modal=document.getElementById('t1DetailsOverlay');
@@ -284,16 +288,24 @@ function t1ArrivalDetails(kind,by,value){
 }
 function t1ArrivalRender(kind,data){
  const panel=$(kind==='despachos'?'t1DespachosPending':'t1TransitosPending');if(!panel)return;
- if(!data?.rows?.length){panel.innerHTML='<p class="t1ArrivalHelp">Sin archivo cargado.</p>';return;}
- const headers=(data.headers||[]).map(x=>String(x??'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
- const cols=['PLACA','NO ENTREGA','FACTURA','ALM','ORIGEN','FECHA S.M.'];
- const ids=cols.map(c=>headers.indexOf(c));if(ids.some(i=>i<0)){panel.innerHTML='<p class="t1ArrivalHelp">Faltan columnas requeridas: '+t1Escape(cols.filter((c,i)=>ids[i]<0).join(', '))+'</p>';return;}
+ if(!data?.rows?.length){
+  const text=t1FileState[kind]==='loading'?'Consultando vehículos pendientes de llegada…':t1FileState[kind]==='error'?'No fue posible consultar este archivo.':'Sin archivo cargado.';
+  panel.innerHTML='<p class="t1ArrivalHelp">'+t1Escape(text)+'</p>';return;
+ }
+ const headers=t1ArrivalHeaders(data), col=(...names)=>t1ArrivalColumn(headers,...names);
+ // DESTINO es la primera columna con ese encabezado (posición 11 en SAP/TT04).
+ // ALM y DESTINO ALM son campos distintos; ni sustituir ni renombrar ALM.
+ const fields=[['PLACA',col('PLACA')],['ENTREGA',col('NO ENTREGA','N° ENTREGA','Nº ENTREGA','N ENTREGA','ENTREGA')],['FACTURA',col('FACTURA')],['ORIGEN',col('ORIGEN')],['DESTINO',col('DESTINO')],['FECHA S.M.',col('FECHA S.M.','FECHA SM')]];
+ const ids=fields.map(([,i])=>i),required=[0,1,2,5],absent=required.filter(i=>ids[i]<0).map(i=>fields[i][0]);
+ if(absent.length){panel.innerHTML='<p class="t1ArrivalHelp">Faltan columnas requeridas: '+t1Escape(absent.join(', '))+'</p>';return;}
+ const missingRouteFields=[3,4].filter(i=>ids[i]<0).map(i=>fields[i][0]);
  const utcToday=t1BogotaToday();let missing=0;
- const rows=data.rows.map(row=>{const dt=t1ArrivalDate(row[ids[5]]);if(!dt)missing++;return {vals:ids.slice(0,5).map(i=>String(row[i]??'').trim()),delay:dt?Math.max(0,Math.floor((utcToday-dt.getTime())/86400000)):null};});
- // Una fila por combinación de placa / entrega / factura / almacén / origen.
+ const rows=data.rows.map(row=>{const dt=t1ArrivalDate(row[ids[5]]);if(!dt)missing++;return {vals:ids.slice(0,5).map(i=>i<0?'':String(row[i]??'').trim()),delay:dt?Math.max(0,Math.floor((utcToday-dt.getTime())/86400000)):null};});
+ // Una fila por combinación de placa / entrega / factura / origen / destino.
  const seen=new Set();const distinct=rows.filter(r=>{const k=JSON.stringify(r.vals);if(seen.has(k))return false;seen.add(k);return true;});
  distinct.sort((a,b)=>(b.delay??-1)-(a.delay??-1));
- panel.innerHTML='<p class="t1ArrivalHelp">Antigüedad calculada desde FECHA S.M. hasta hoy (Colombia). La llegada real requiere validación.</p><div class="t1ArrivalCount">'+distinct.length+' registros únicos para seguimiento'+(missing?' · '+missing+' filas sin fecha válida':'')+'</div><table><thead><tr>'+['PLACA','ENTREGA','FACTURA','ALM','ORIGEN','RETRASO'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+distinct.map(r=>'<tr><td>'+t1Escape(r.vals[0])+'</td><td><button class="t1DetailLink" data-group="entrega" data-value="'+t1Escape(r.vals[1])+'" type="button">'+t1Escape(r.vals[1]||'—')+'</button></td><td><button class="t1DetailLink" data-group="factura" data-value="'+t1Escape(r.vals[2])+'" type="button">'+t1Escape(r.vals[2]||'—')+'</button></td><td>'+t1Escape(r.vals[3])+'</td><td>'+t1Escape(r.vals[4])+'</td><td>'+(r.delay===null?'Sin fecha':'<span class="t1DelayPill '+(r.delay===0?'t1DelayZero':'')+'">'+r.delay+' días</span>')+'</td></tr>').join('')+'</tbody></table>';
+ const destWarning=missingRouteFields.length?' · El archivo no incluye '+missingRouteFields.join(' ni ')+'. Los valores faltantes se muestran como —.':'';
+ panel.innerHTML='<p class="t1ArrivalHelp">Antigüedad calculada desde FECHA S.M. hasta hoy (Colombia). La llegada real requiere validación.'+t1Escape(destWarning)+'</p><div class="t1ArrivalCount">'+distinct.length+' registros únicos para seguimiento'+(missing?' · '+missing+' filas sin fecha válida':'')+'</div><table><thead><tr>'+['PLACA','ENTREGA','FACTURA','ORIGEN','DESTINO','RETRASO'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+distinct.map(r=>'<tr><td>'+t1Escape(r.vals[0])+'</td><td><button class="t1DetailLink" data-group="entrega" data-value="'+t1Escape(r.vals[1])+'" type="button">'+t1Escape(r.vals[1]||'—')+'</button></td><td><button class="t1DetailLink" data-group="factura" data-value="'+t1Escape(r.vals[2])+'" type="button">'+t1Escape(r.vals[2]||'—')+'</button></td><td>'+t1Escape(r.vals[3]||'—')+'</td><td>'+t1Escape(r.vals[4]||'—')+'</td><td>'+(r.delay===null?'Sin fecha':'<span class="t1DelayPill '+(r.delay===0?'t1DelayZero':'')+'">'+r.delay+' días</span>')+'</td></tr>').join('')+'</tbody></table>';
  if(!panel.dataset.t1DetailBound){panel.dataset.t1DetailBound='1';panel.addEventListener('click',e=>{const button=e.target.closest('.t1DetailLink');if(button)t1ArrivalDetails(kind,button.dataset.group,button.dataset.value);});}
 }
 function t1Display(kind,data){const c=t1Settings[kind],e=$(c.info);if(!e)return;
@@ -303,9 +315,28 @@ function t1Display(kind,data){const c=t1Settings[kind],e=$(c.info);if(!e)return;
 }
 let t1LastDay=t1BogotaToday();
 window.addEventListener('focus',()=>{const today=t1BogotaToday();if(today!==t1LastDay){t1LastDay=today;for(const kind of Object.keys(t1Settings))if(t1Cached[kind])t1ArrivalRender(kind,t1Cached[kind]);}});
-async function t1LoadFiles(){if(!loginPin||!ctReturnsOpen)return;for(const kind of Object.keys(t1Settings)){
- try{const {data,error}=await sb.rpc('ct_t1_file_get',{p_pin:loginPin,p_kind:kind});if(error)throw error;t1Cached[kind]=data||null;t1Display(kind,data);}catch(e){$(t1Settings[kind].info).textContent='Error de consulta: '+e.message;t1Message('No se pudieron consultar los archivos T1. Instala INSTALAR_SEGUIMIENTO_T1_v571.sql en Supabase.',true);}
- }}
+async function t1LoadFiles(){
+ if(!loginPin||!ctReturnsOpen)return;
+ const pin=loginPin,version=++t1FileLoadVersion;
+ const active=()=>version===t1FileLoadVersion&&loginPin===pin&&ctReturnsOpen;
+ // Despachos y Tránsitos se consultan en paralelo; nunca se carga antes el
+ // tablero Cargue y Despacho, ni se interpreta una consulta pendiente como vacía.
+ await Promise.all(Object.keys(t1Settings).map(async kind=>{
+  const cfg=t1Settings[kind];t1FileState[kind]='loading';$(cfg.info).textContent='Consultando archivo guardado…';
+  if(!t1Cached[kind]){t1ArrivalRender(kind,null);t1Recount(kind,null);}
+  try{
+   const {data,error}=await sb.rpc('ct_t1_file_get',{p_pin:pin,p_kind:kind});
+   if(!active())return;
+   if(error)throw error;
+   t1FileState[kind]='ready';t1Cached[kind]=data||null;t1Display(kind,data);
+  }catch(e){
+   if(!active())return;
+   t1FileState[kind]='error';$(cfg.info).textContent='Error de consulta: '+(e.message||e);
+   if(!t1Cached[kind]){t1ArrivalRender(kind,null);t1Recount(kind,null);}
+   t1Message('No se pudieron consultar los archivos T1. Verifica la conexión y el acceso a Seguimiento T1.',true);
+  }
+ }));
+}
 // SAP exporta algunos .XLS como texto Unicode tabulado (no como libro BIFF).
 // Las posiciones se interpretan ANTES de quitar columnas vacías: la cantidad está en Q.
 function t1ParseSapDispatchText(buffer){
@@ -464,8 +495,18 @@ async function login(){
   const [pr,dp]=await Promise.all([limited("get_user_permissions_by_pin",{p_pin:pin}),limited("get_user_all_permissions_by_pin",{p_pin:pin})]);
   if(pr.error||!pr.data?.length){console.error("Error permisos base:",pr.error);msg.textContent="Tu PIN fue aceptado, pero no fue posible consultar los permisos principales. Contacta al administrador.";return;}
   if(dp.error||!dp.data?.length){console.error("Error permisos adicionales:",dp.error);msg.textContent="Tu PIN fue aceptado, pero no fue posible consultar los permisos adicionales. Contacta al administrador.";return;}
+  const directT1=ctT1RouteRequested();
+  if(directT1){
+   msg.textContent="Verificando permiso de Seguimiento T1…";
+   const t1=await limited("ct_devoluciones_can_access",{p_pin:pin});
+   if(t1.error){console.warn("Permiso Seguimiento T1:",t1.error.message);msg.textContent="No se pudo verificar tu permiso de Seguimiento T1. Intenta nuevamente.";return;}
+   if(t1.data!==true){msg.textContent="No tienes permiso para Seguimiento T1. Solicita acceso al administrador.";return;}
+  }
   user=data[0];loginPin=pin;permissions={...pr.data[0],...dp.data[0]};window.ctNavigationSession?.save(pin);const ctPermShortcut=document.getElementById("ctMainPermissionShortcuts");if(ctPermShortcut){ctPermShortcut.dataset.admin=permissions.is_admin?"yes":"no";ctPermShortcut.classList.toggle("hidden",!permissions.is_admin);}
   try{sessionStorage.setItem("transport_user",JSON.stringify(user));}catch(e){console.warn("SessionStorage:",e);}
+  if(directT1){
+   ctReturnsAllowed=true;ctRequestedModuleOpened=true;ctShowT1Direct();msg.textContent="";return;
+  }
   await Promise.all([loadModuleRights(),ctLoadReturnsPermission(),ctFetchActions()]);await showApp();window.ctNavigationSession?.save(pin);msg.textContent="";
  }catch(e){console.error("No se completó el inicio de sesión:",e);msg.textContent=e.message?.includes("Tiempo de espera")?e.message:"No se pudo completar el ingreso. Verifica tu conexión y vuelve a intentarlo.";}
  finally{button.disabled=false;}
@@ -571,6 +612,11 @@ function ctOpenModuleNewTab(module){
  window.location.assign(url.href);
 }
 let ctRequestedModuleOpened=false;
+// Una ruta T1 directa se mantiene aislada del tablero operativo desde el login.
+function ctT1RouteRequested(){
+ const p=new URLSearchParams(location.search),panel=p.get('ct_panel');
+ return !['main','platechanges','sync','checkin','brujula'].includes(panel)&&(p.get('ct_modulo')||panel)==='returns';
+}
 function ctOpenRequestedModule(){
  if(ctRequestedModuleOpened)return;
  const params=new URLSearchParams(location.search);const panel=params.get('ct_panel');if(['main','platechanges','sync','checkin','brujula'].includes(panel)){ctRequestedModuleOpened=true;switchModule(panel);return;}const target=params.get('ct_modulo')||panel;
@@ -580,8 +626,56 @@ function ctOpenRequestedModule(){
  if(target==='returns')void ctOpenReturns();
  else void ctBillingOpenModule();
 }
-async function ctOpenReturns(){if(!loginPin)return;await ctLoadReturnsPermission();if(!ctReturnsAllowed){toast('Sin permiso para Seguimiento T1');return;}ctReturnsOpen=true;$('app').classList.add('hidden');$('ctReturnsModule').classList.remove('hidden');$('ctReturnsBack').classList.remove('hidden');$('ctReturnsEntry').classList.add('hidden');$('ctManualRefresh')?.classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'});void t1LoadFiles();}
-function ctCloseReturns(){ctReturnsOpen=false;$('ctReturnsModule').classList.add('hidden');$('app').classList.remove('hidden');$('ctReturnsBack').classList.add('hidden');$('ctReturnsEntry').classList.toggle('hidden',!ctReturnsAllowed);$('ctManualRefresh')?.classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});}
+let ctReturnsOpening=false;
+function ctStopUnrelatedSplash(){
+ clearTimeout(splashTimer);clearTimeout(splashExitTimer);
+ for(const id of ['cargoSplash','checkinSplash','ruteroSplash'])$(id)?.classList.add('hidden');
+}
+function ctShowReturns(){
+ ctStopUnrelatedSplash();ctReturnsOpen=true;ctBillingOpen=false;
+ $('app').classList.add('hidden');$('ctPorteriaBillingModule').classList.add('hidden');
+ $('ctT1Loading')?.classList.add('hidden');$('ctReturnsModule').classList.remove('hidden');
+ $('ctReturnsBack').classList.toggle('hidden',ctT1RouteRequested()&&window.parent!==window);
+ $('ctReturnsEntry').classList.add('hidden');$('ctManualRefresh')?.classList.add('hidden');
+ window.scrollTo({top:0,behavior:'auto'});void t1LoadFiles();
+}
+function ctShowT1Direct(){
+ document.documentElement.classList.add('ct-t1-route');
+ $('app').classList.add('hidden');$('login').classList.add('hidden');
+ $('logout').classList.remove('hidden');$('userName').textContent=user.name;$('connection').textContent='● Conectado';
+ // No se ejecuta showApp(): evita cargar Cargue, Check-in u otros módulos.
+ ctShowReturns();
+}
+async function ctOpenReturns(){
+ if(!loginPin||ctReturnsOpening||ctReturnsOpen)return;
+ const pin=loginPin,previouslyHidden=$('app').classList.contains('hidden');
+ ctReturnsOpening=true;document.documentElement.classList.add('ct-t1-opening');ctStopUnrelatedSplash();
+ $('app').classList.add('hidden');$('ctT1Loading')?.classList.remove('hidden');
+ let timer;
+ try{
+  // Revalidar únicamente Seguimiento T1; no esperar permisos de otros módulos.
+  const {data,error}=await Promise.race([sb.rpc('ct_devoluciones_can_access',{p_pin:pin}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Tiempo de espera agotado al verificar Seguimiento T1.')),18000)})]);
+  if(pin!==loginPin)return;
+  if(error)throw error;
+  ctReturnsAllowed=data===true;
+  if(!ctReturnsAllowed){$('ctReturnsEntry').classList.add('hidden');toast('Sin permiso para Seguimiento T1');return;}
+  ctShowReturns();
+ }catch(e){if(pin===loginPin)toast('No se pudo abrir Seguimiento T1: '+(e.message||e));}
+ finally{
+  clearTimeout(timer);ctReturnsOpening=false;document.documentElement.classList.remove('ct-t1-opening');$('ctT1Loading')?.classList.add('hidden');
+  if(!ctReturnsOpen&&pin===loginPin&&!ctT1RouteRequested())$('app').classList.toggle('hidden',previouslyHidden);
+ }
+}
+function ctCloseReturns(){
+ ctReturnsOpen=false;t1FileLoadVersion++;$('ctReturnsModule').classList.add('hidden');
+ // En una ventana independiente, Volver navega de manera explícita al centro
+ // y conserva su autenticación; no se muestra el tablero dentro del panel T1.
+ if(ctT1RouteRequested()){
+  if(window.parent!==window){$('ctReturnsModule').classList.remove('hidden');ctReturnsOpen=true;return;}
+  window.ctNavigationSession?.markReturn?.();const url=new URL(location.href);url.searchParams.delete('ct_panel');url.searchParams.delete('ct_modulo');location.assign(url.href);return;
+ }
+ $('app').classList.remove('hidden');$('ctReturnsBack').classList.add('hidden');$('ctReturnsEntry').classList.toggle('hidden',!ctReturnsAllowed);$('ctManualRefresh')?.classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});
+}
 async function ctPaintReturnsAdminPermissions(){if(!permissions.is_admin)return;const {data,error}=await sb.rpc('ct_devoluciones_admin_list',{p_admin_pin:loginPin});if(error){console.warn('Permisos Seguimiento T1:',error.message);toast('No se pudieron consultar los permisos de Seguimiento T1: '+error.message);return;}const rights=new Map((data||[]).map(r=>[String(r.user_id),!!r.can_view]));document.querySelectorAll('.ctReturnsUserToggle').forEach(b=>{const on=rights.get(b.dataset.user)===true;b.dataset.enabled=String(on);b.textContent=on?'📦 Seguimiento T1: Permitido':'📦 Seguimiento T1: Sin acceso';b.classList.toggle('ctReturnsGranted',on);});}
 async function ctPaintFinanceAdminPermissions(){
  if(!permissions.is_admin)return;
