@@ -1,5 +1,5 @@
 /* PWA exclusiva de Inventario: sólo archivos de aplicación, no respuestas privadas. */
-const VERSION='ct-inventario-offline-r1';
+const VERSION='ct-inventario-offline-r2';
 const ROOT='/modulo-inventario/';
 const SHELL=[ROOT+'index.html',ROOT+'conteo.html',ROOT+'inventario-offline-r1.js?v=1',ROOT+'temas-inventario-v3.css?v=3.1',ROOT+'temas-inventario-v3.css?v=3',ROOT+'temas-inventario-v3.js?v=3','/config.js','/vendor/xlsx.min.js','/ct-session.js','/ct-acceso-tactil.css?v=1','/ct-acceso-tactil.js?v=1'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(VERSION);await c.addAll(SHELL.map(url=>new Request(url,{cache:'reload'})));await self.skipWaiting();})()));
