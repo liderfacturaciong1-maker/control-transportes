@@ -1,0 +1,29 @@
+/* Revisión SAP · aislado en la pestaña Operación. */
+body:not(.tv) [data-panel="operation"]{grid-template-columns:minmax(145px,1fr) minmax(0,3fr);align-items:start;column-gap:12px}
+body:not(.tv) [data-panel="operation"] > #ctSapReviewLauncher{grid-column:1;grid-row:1;align-self:center;justify-self:start}
+body:not(.tv) [data-panel="operation"] > .ctArchiveTools{grid-column:2;grid-row:1;flex-wrap:wrap;gap:4px;align-self:center}
+body:not(.tv) [data-panel="operation"] > :not(#ctSapReviewLauncher):not(.ctArchiveTools){grid-column:1/-1}
+#ctSapReviewLauncher{border:1px solid #496775;border-radius:12px;padding:11px 20px;background:#1b3440;color:#fcd039;white-space:nowrap;font-size:14px;font-weight:850;min-height:42px}
+.tv #ctSapReviewLauncher{display:none!important}
+#ctSapReviewDialog{box-sizing:border-box;width:min(570px,calc(100% - 24px));max-height:90vh;max-height:90dvh;padding:0;border:1px solid #426078;border-radius:18px;background:#142733;color:#edf5fa;box-shadow:0 18px 70px #000b;overflow:auto;color-scheme:dark}
+#ctSapReviewDialog::backdrop{background:#06121bc9}
+#ctSapReviewDialog .ctSapHeader{padding:16px 20px;border-bottom:1px solid #3a5260;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#ctSapReviewDialog h2{margin:0;color:#fcd039;font-size:22px;line-height:1.2}
+#ctSapReviewDialog .ctSapBody{padding:18px 20px 20px;display:grid;gap:12px}
+#ctSapReviewDialog .ctSapFile{background:#192f3d;border:1px solid #405b6c;border-radius:12px;padding:13px;display:grid;gap:4px;overflow-wrap:anywhere}
+#ctSapReviewDialog .ctSapFile strong{font-size:15px}
+#ctSapReviewDialog .ctSapFile small,#ctSapReviewDialog .ctSapHint{font-size:12px;color:#b5c9d7}
+#ctSapReviewDialog .ctSapToolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#ctSapReviewDialog details{border:1px solid #385566;border-radius:12px;background:#132631;overflow:hidden}
+#ctSapReviewDialog summary{cursor:pointer;font-weight:800;color:#d5e8f4;padding:12px 14px}
+#ctSapReviewDialog .ctSapManageBody{padding:12px 14px;border-top:1px solid #385566;display:grid;gap:10px}
+#ctSapReviewDialog .ctSapLabel{font-weight:700;font-size:13px}
+#ctSapReviewDialog input[type="file"]{width:100%;min-width:0;background:#0e1d28;font:inherit;padding:9px;color:#edf5fa}
+#ctSapReviewDialog input[type="file"]::file-selector-button{border:0;border-radius:6px;background:#224254;color:#edf5fa;font-weight:700;padding:8px;margin-right:8px;cursor:pointer}
+#ctSapReviewDialog button{min-height:38px;padding:8px 12px;border-radius:9px;font-size:13px;font-weight:800}
+#ctSapReviewDialog .ctSapSecondary{background:#213a49;color:#edf5fa;border:1px solid #486675}
+#ctSapReviewDialog .ctSapDanger{background:#842f3e;color:#fff;border:1px solid #ba5763}
+#ctSapReviewDialog #ctSapReviewMessage{margin:0;overflow-wrap:anywhere;line-height:1.5;color:#96e6c7;font-size:13px}
+#ctSapReviewDialog #ctSapReviewMessage:empty{display:none}
+#ctSapReviewDialog #ctSapReviewMessage[data-error="true"]{color:#ffb0ad}
+@media(max-width:720px){body:not(.tv) [data-panel="operation"]{grid-template-columns:minmax(0,1fr)}body:not(.tv) [data-panel="operation"] > .ctArchiveTools{grid-column:1;grid-row:2;justify-content:flex-start}#ctSapReviewDialog .ctSapBody{padding:13px}#ctSapReviewDialog .ctSapHeader{padding:13px}}
