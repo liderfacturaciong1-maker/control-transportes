@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atenciones T1 | CD Girardota</title>
+<link rel="stylesheet" href="atenciones-t1.css?v=20261230-r1">
+</head>
+<body>
+<header class="top"><div><a class="back" href="../">← Inicio</a><h1>ATENCIONES T1</h1><p>Control Operación CD Girardota</p></div><div class="top-right"><span id="identity"></span><button id="exit" type="button" class="subtle" hidden>Cerrar sesión</button></div></header>
+<main class="shell">
+<section id="auth" class="panel login">
+  <h2>Ingresa a Atenciones T1</h2>
+  <p>Utiliza tu PIN de Control Transportes.</p>
+  <form id="authForm"><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required></label><button id="enter" type="submit" class="primary">Ingresar</button></form>
+  <p id="authStatus" class="status" role="status"></p>
+</section>
+<section id="main" hidden>
+  <div class="toolbar panel">
+    <nav aria-label="Vistas"><button id="activeTab" class="tab selected" type="button">En atención <span id="activeCount" class="chip">0</span></button><button id="historyTab" class="tab" type="button">Historial</button></nav>
+    <div class="toolbar-actions"><button id="bdButton" class="outline" hidden type="button">BD</button><button id="permissionsButton" class="outline" hidden type="button">Permisos</button><button id="refresh" class="subtle" type="button">Actualizar</button></div>
+  </div>
+  <div class="statusbar"><span id="sync" role="status">Consultando Control Portería…</span><span id="context">Hora Colombia</span></div>
+  <section class="panel listing">
+    <div class="listhead"><div><h2 id="viewTitle">Vehículos T1 en atención</h2><p id="viewSubtitle">Se muestran los ingresos T1 activos en Control Portería.</p></div><label class="search"><span>Buscar placa</span><input id="search" placeholder="Ej. COTMW767" autocomplete="off"></label></div>
+    <div class="scroll"><table><thead id="vehicleHead"><tr><th>PLACA</th><th>HORA DE INGRESO</th><th>HORA DE ATENCIÓN</th><th class="right">ACCIONES</th></tr></thead><tbody id="vehicles"></tbody></table></div>
+  </section>
+</section>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+ <div class="modalhead"><div><h2 id="dialogTitle"></h2><p id="dialogSubtitle"></p></div><button id="closeDialog" class="subtle" type="button" aria-label="Cerrar ventana">Cerrar ×</button></div>
+ <div class="modalbody" id="dialogBody"></div>
+ <div class="modalfoot"><span id="dialogStatus" class="status" role="status"></span><button id="dialogRefresh" class="subtle" type="button" hidden>Actualizar</button></div>
+</dialog>
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../vendor/xlsx.min.js"></script>
+<script src="../ct-session.js"></script>
+<script src="atenciones-t1.js?v=20261230-r1"></script>
+<script src="../ct-sso-client.js"></script>
+</body>
+</html>
