@@ -65,7 +65,7 @@ function renderVehicles(){const hist=view==='history',list=hist?history:active;
 async function selectView(v){view=v;$('search').value='';renderVehicles();if(v==='history'){try{const result=await call('history');if(view==='history'){history=result;renderVehicles()}}catch(e){setStatus($('sync'),errorText(e),'error')}}}
 function allowedModal(kind){return !!({incoming:rights.can_incoming,validate:rights.can_validate,dispatch:rights.can_dispatch,bd:rights.can_bd,permissions:rights.is_admin}[kind])}
 function clearModal(){modalSeq++;modal=null;$('dialogBody').replaceChildren();if($('dialog').open)$('dialog').close()}
-function openModal(kind,title,subtitle,visit=null){if(!allowedModal(kind))return null;modalSeq++;modal={kind,visit,active:visit?.active===true,seq:modalSeq,data:null,busy:false,dirty:false};$('dialogTitle').textContent=title;$('dialogSubtitle').textContent=subtitle;$('dialogBody').replaceChildren(make('p','Consultando…','note'));setStatus($('dialogStatus'),'');$('dialogRefresh').hidden=false;
+function openModal(kind,title,subtitle,visit=null){if(!allowedModal(kind))return null;modalSeq++;modal={kind,visit,active:visit?.active===true,seq:modalSeq,data:null,busy:false,dirty:false,validationTab:'pending'};$('dialogTitle').textContent=title;$('dialogSubtitle').textContent=subtitle;$('dialogBody').replaceChildren(make('p','Consultando…','note'));setStatus($('dialogStatus'),'');$('dialogRefresh').hidden=false;
  if(!$('dialog').open)$('dialog').showModal();return modal}
 const isCurrent=m=>modal===m&&m.seq===modalSeq;
 async function fetchDetails(m){if(!isCurrent(m))return;const data=await call('details',{movement_id:String(m.visit.id)});if(!isCurrent(m))return;m.active=data.active===true;m.data=data;}
@@ -75,6 +75,11 @@ async function openVisit(v,kind){const names={incoming:'Producto entrante',valid
  catch(e){if(isCurrent(m))setStatus($('dialogStatus'),errorText(e),'error')}}
 function emptyRow(tbody,num,t){const tr=make('tr'),td=make('td',t,'empty');td.colSpan=num;tr.append(td);tbody.append(tr)}
 function statusTag(status){return make('span',status||'PENDIENTE','tag '+(status||'PENDIENTE'))}
+const VALIDATION_TABS=[['pending','PENDIENTES',''],['ok','OK PARA ZTRIC','z-ok'],['novelty','ZTRIC CON NOVEDAD','z-novelty']];
+function validationBucket(status){return status==='OK'?'ok':status==='DIFERENCIA'||status==='FALTANTE'?'novelty':'pending'}
+function validationDestination(status){return status==='OK'?'OK PARA ZTRIC':'ZTRIC CON NOVEDAD'}
+function validationGroups(items){const groups={pending:[],ok:[],novelty:[]};for(const row of items)groups[validationBucket(row.status)].push(row);return groups}
+
 function showDesc(field,kind,label,container){const box=make('p',undefined,'form-message');const suggestions=make('div',undefined,'actions-line');suggestions.style.flex='1 1 100%';container.append(box,suggestions);
  const rows=Array.isArray(catalog?.rows)?catalog.rows:[],key='sku';
  function update(){
@@ -85,16 +90,41 @@ function showDesc(field,kind,label,container){const box=make('p',undefined,'form
  }
  field.addEventListener('input',update);update();
 }
-async function mutate(m,action,payload,message){if(!isCurrent(m)||m.busy)return false;if(m.visit&&!m.active){setStatus($('dialogStatus'),'La atención está cerrada; solo consulta.','error');return false}
- m.busy=true;const buttons=[...$('dialogBody').querySelectorAll('button')];const old=buttons.map(b=>b.disabled);buttons.forEach(b=>b.disabled=true);
+async function mutate(m,action,payload,message){
+ if(!isCurrent(m)||m.busy)return false;
+ if(m.visit&&!m.active){setStatus($('dialogStatus'),'La atención está cerrada; solo consulta.','error');return false}
+ m.busy=true;let committed=false;
+ const buttons=[...$('dialogBody').querySelectorAll('button')];const old=buttons.map(b=>b.disabled);buttons.forEach(b=>b.disabled=true);
  $('closeDialog').disabled=true;$('dialogRefresh').disabled=true;setStatus($('dialogStatus'),'Guardando…');
- try{const res=await call(action,{...(m.visit?{movement_id:String(m.visit.id)}:{}),...payload});if(!res?.ok)throw Error('No se confirmó el guardado. Actualiza antes de repetir.');if(!isCurrent(m))return false;m.dirty=false;
-  if(m.visit){await fetchDetails(m);if(isCurrent(m))renderDetail(m)}
+ try{
+  const res=await call(action,{...(m.visit?{movement_id:String(m.visit.id)}:{}),...payload});
+  if(!res?.ok)throw Error('No se confirmó el guardado. Actualiza antes de repetir.');
+  committed=true;if(!isCurrent(m))return true;m.dirty=false;
+  if(m.visit){
+   await fetchDetails(m);
+   if(isCurrent(m)){
+    if(action==='validate'){
+     const groups=validationGroups(m.data.incoming||[]),target=validationBucket(res.status||payload.status);
+     // Mantener disponibles los pendientes; si se corrigió una línea o ya no quedan pendientes,
+     // mostrar la pestaña de destino. El estado confirmado por la BD define su ubicación.
+     if(m.validationTab!=='pending'||groups.pending.length===0)m.validationTab=target;
+    }
+    renderDetail(m);
+   }
+  }
   else if(m.kind==='bd'){await getCatalog(true);if(isCurrent(m))renderBD(m)}
   else if(m.kind==='permissions'){await loadUsers(m)}
   if(isCurrent(m))setStatus($('dialogStatus'),message,'ok');void refresh();return true;
- }catch(e){if(isCurrent(m))setStatus($('dialogStatus'),errorText(e)+' Si la conexión falló, actualiza antes de repetir.','error');return false}
- finally{if(isCurrent(m)){m.busy=false;$('closeDialog').disabled=false;$('dialogRefresh').disabled=false;buttons.forEach((b,i)=>b.disabled=old[i])}}}
+ }catch(e){
+  if(isCurrent(m)){
+   if(committed){setStatus($('dialogStatus'),message+' No se pudo recargar la vista. Pulsa Actualizar antes de continuar.','ok');
+    // Evitar repetir una acción ya confirmada usando una revisión anterior.
+    $('dialogBody').replaceChildren(make('p','El guardado fue confirmado. Actualiza para consultar el registro.','note'));
+   }else setStatus($('dialogStatus'),errorText(e)+' Si la conexión falló, actualiza antes de repetir.','error');
+  }
+  if(committed)void refresh();return committed;
+ }finally{if(isCurrent(m)){m.busy=false;$('closeDialog').disabled=false;$('dialogRefresh').disabled=false;buttons.forEach((b,i)=>b.disabled=old[i])}}
+}
 function editor(m,kind,record=null){const form=make('form',undefined,'row-form');const incoming=kind==='incoming';
  let codeLabel,codeField;
  if(incoming){[codeLabel,codeField]=input('SKU',{placeholder:'SKU o descripción',required:true,maxLength:100,autocomplete:'off',className:'code-input',value:record?.sku||''});}
@@ -136,16 +166,32 @@ function renderDetail(m,edit=null){if(!m.data||!isCurrent(m))return;const kind=m
    actions.append(editB,delB);if(locked&&incoming&&r.status!=='PENDIENTE')actions.title='Posición ya validada';cell(tr,actions);tb.append(tr)}
   body.append(table);return;
  }
- const items=m.data.incoming||[];
- body.append(make('h3','Posiciones reportadas por Producto entrante'));
+ const items=m.data.incoming||[],groups=validationGroups(items);
+ const selected=m.validationTab||'pending';const visible=groups[selected]||groups.pending;
+ const tabs=make('nav',undefined,'validation-tabs');tabs.setAttribute('aria-label','Pestañas de validación');
+ for(const [key,label,cls] of VALIDATION_TABS){
+  const tab=button(label,()=>{if(m.busy)return;if(m.dirty&&!confirm('¿Descartar la validación no guardada?'))return;m.validationTab=key;renderDetail(m)},'tab '+cls+(selected===key?' selected':''));
+  tab.setAttribute('aria-pressed',String(selected===key));tab.append(make('span',String(groups[key].length),'chip'));tabs.append(tab);
+ }
+ body.append(tabs);
  const slot=make('div');body.append(slot);
- const [table,tb]=col('Validación por posición',['SKU','CANTIDAD INGRESADA','LOTE','CANTIDAD CONTADA','ESTADO','RESPONSABLE','VALIDAR']);
- if(!items.length)emptyRow(tb,7,'Todavía no se han ingresado productos para este vehículo.');
- for(const r of items){const tr=make('tr');const c=cell(tr,r.sku);if(r.descripcion)c.append(make('span',r.descripcion,'data-meta'));cell(tr,qtyText(r.cantidad),'mono');cell(tr,r.lote);cell(tr,r.counted==null?'—':qtyText(r.counted),'mono');cell(tr,statusTag(r.status));
- const info=cell(tr,r.validated_name||'—');if(r.validated_at)info.append(make('span',fmtDate(r.validated_at),'data-meta'));if(r.observation)info.append(make('span',r.observation,'data-meta'));
- const act=make('div',undefined,'cell-actions');for(const [state,cls] of [['OK','success'],['DIFERENCIA','warning'],['FALTANTE','danger']]){const b=button(state,()=>showValidationForm(m,slot,r,state),cls,!open);b.dataset.write='1';act.append(b)}cell(tr,act);tb.append(tr)}
+ const headers=['SKU','CANTIDAD INGRESADA','LOTE','CANTIDAD CONTADA','DIFERENCIA','ESTADO','RESPONSABLE',selected==='pending'?'VALIDAR':'CORREGIR'];
+ const [table,tb]=col('Validación por posición',headers);
+ if(!visible.length)emptyRow(tb,headers.length,selected==='pending'?'No hay posiciones pendientes de validar.':selected==='ok'?'No hay posiciones OK PARA ZTRIC.':'No hay posiciones ZTRIC CON NOVEDAD.');
+ for(const r of visible){
+  const tr=make('tr');const c=cell(tr,r.sku);if(r.descripcion)c.append(make('span',r.descripcion,'data-meta'));
+  cell(tr,qtyText(r.cantidad),'mono');cell(tr,r.lote);cell(tr,r.counted==null?'—':qtyText(r.counted),'mono');
+  if(r.counted==null)cell(tr,'—','mono');else{const diff=Math.round((Number(r.counted)-Number(r.cantidad))*1000)/1000;cell(tr,(diff>0?'+':'')+qtyText(diff),'mono '+(diff?'delta':'delta-zero'))}
+  cell(tr,statusTag(r.status));const info=cell(tr,r.validated_name||'—');if(r.validated_at)info.append(make('span',fmtDate(r.validated_at),'data-meta'));if(r.observation)info.append(make('span',r.observation,'data-meta'));
+  const act=make('div',undefined,'cell-actions');
+  if(open){for(const [state,cls] of [['OK','success'],['DIFERENCIA','warning'],['FALTANTE','danger']]){
+   const b=button(state,()=>showValidationForm(m,slot,r,state),cls);b.dataset.write='1';act.append(b)
+  }}else act.append(make('span','Solo consulta','data-meta'));
+  cell(tr,act);tb.append(tr)
+ }
  body.append(table);
 }
+
 function showValidationForm(m,slot,r,state){if(!m.active)return;if(m.dirty&&!confirm('¿Descartar la validación no guardada?'))return;slot.replaceChildren();
  const box=make('div',undefined,'validation-form'),title=make('strong',r.sku+' · Lote '+r.lote+' · Esperado '+qtyText(r.cantidad)+' · '+state);box.append(title);
  const form=make('form',undefined,'row-form');let counted;
@@ -154,7 +200,7 @@ function showValidationForm(m,slot,r,state){if(!m.active)return;if(m.dirty&&!con
  const [noteLabel,note]=input('OBSERVACIÓN (opcional)',{maxLength:1000,placeholder:'Detalle de la validación',value:r.observation||''});form.append(noteLabel);
  const save=make('button','Guardar validación',state==='OK'?'success':state==='DIFERENCIA'?'warning':'danger');save.type='submit';form.append(save,button('Cancelar',()=>{m.dirty=false;slot.replaceChildren()}));
  form.addEventListener('input',()=>m.dirty=true);form.onsubmit=async e=>{e.preventDefault();try{const p={id:r.id,revision:r.revision,status:state,observation:note.value.trim()};if(state==='DIFERENCIA'){p.counted=qty(counted.value);if(p.counted===Number(r.cantidad))throw Error('Para una cantidad igual, usa OK. Para cero, FALTANTE.');}
- await mutate(m,'validate',p,'Validación guardada: '+state+'.')}catch(e){setStatus($('dialogStatus'),errorText(e),'error')}};
+ await mutate(m,'validate',p,'Validación guardada: '+state+' · Trasladada a '+validationDestination(state)+'.')}catch(e){setStatus($('dialogStatus'),errorText(e),'error')}};
  box.append(form);slot.append(box);m.dirty=true;(counted||note).focus();box.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 async function openBD(){const m=openModal('bd','Base de datos (BD)','Catálogo de SKU, referencia y estibado');if(!m)return;try{await getCatalog(true);if(isCurrent(m))renderBD(m)}catch(e){if(isCurrent(m))setStatus($('dialogStatus'),errorText(e),'error')}}
