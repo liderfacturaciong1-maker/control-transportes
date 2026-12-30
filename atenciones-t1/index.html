@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Atenciones T1 | CD Girardota</title>
-<link rel="stylesheet" href="atenciones-t1.css?v=20261230-r2">
+<link rel="stylesheet" href="atenciones-t1.css?v=20261230-r3">
 </head>
 <body>
 <header class="top"><div><a class="back" href="../">← Inicio</a><h1>ATENCIONES T1</h1><p>Control Operación CD Girardota</p></div><div class="top-right"><span id="identity"></span><button id="exit" type="button" class="subtle" hidden>Cerrar sesión</button></div></header>
@@ -16,13 +16,13 @@
 </section>
 <section id="main" hidden>
   <div class="toolbar panel">
-    <nav aria-label="Vistas"><button id="activeTab" class="tab selected" type="button">En atención <span id="activeCount" class="chip">0</span></button><button id="historyTab" class="tab" type="button">Historial</button></nav>
+    <nav aria-label="Vistas"><button id="activeTab" class="tab selected" type="button">En atención <span id="activeCount" class="chip">0</span></button><button id="historyTab" class="tab" type="button">Historial</button><button id="zPendingTab" class="tab" type="button" hidden>PENDIENTES <span id="zPendingCount" class="chip">—</span></button><button id="zOkTab" class="tab z-ok" type="button" hidden>OK PARA ZTRIC <span id="zOkCount" class="chip">—</span></button><button id="zNoveltyTab" class="tab z-novelty" type="button" hidden>ZTRIC CON NOVEDAD <span id="zNoveltyCount" class="chip">—</span></button></nav>
     <div class="toolbar-actions"><button id="bdButton" class="outline" hidden type="button">BD</button><button id="permissionsButton" class="outline" hidden type="button">Permisos</button><button id="refresh" class="subtle" type="button">Actualizar</button></div>
   </div>
   <div class="statusbar"><span id="sync" role="status">Consultando Control Portería…</span><span id="context">Hora Colombia</span></div>
   <section class="panel listing">
-    <div class="listhead"><div><h2 id="viewTitle">Vehículos T1 en atención</h2><p id="viewSubtitle">Se muestran los ingresos T1 activos en Control Portería.</p></div><label class="search"><span>Buscar placa</span><input id="search" placeholder="Ej. COTMW767" autocomplete="off"></label></div>
-    <div class="scroll"><table><thead id="vehicleHead"><tr><th>PLACA</th><th>HORA DE INGRESO</th><th>HORA DE ATENCIÓN</th><th class="right">ACCIONES</th></tr></thead><tbody id="vehicles"></tbody></table></div>
+    <div class="listhead"><div><h2 id="viewTitle">Vehículos T1 en atención</h2><p id="viewSubtitle">Se muestran los ingresos T1 activos en Control Portería.</p></div><div class="listfilters"><label id="zScopeLabel" hidden>Atenciones<select id="zScope"><option value="active">Solo en atención</option><option value="all">Todas, incluye historial</option></select></label><label class="search"><span id="searchLabel">Buscar placa</span><input id="search" placeholder="Ej. COTMW767" autocomplete="off"></label><button id="zDeleteAll" class="danger" type="button" hidden>Eliminar todos</button></div></div>
+    <div class="scroll"><table><thead id="vehicleHead"><tr><th>PLACA</th><th>HORA DE INGRESO</th><th>HORA DE ATENCIÓN</th><th class="right">ACCIONES</th></tr></thead><tbody id="vehicles"></tbody></table></div><div id="zPager" class="pager" hidden></div>
   </section>
 </section>
 </main>
@@ -35,7 +35,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../vendor/xlsx.min.js"></script>
 <script src="../ct-session.js"></script>
-<script src="atenciones-t1.js?v=20261230-r2"></script>
+<script src="atenciones-t1.js?v=20261230-r3"></script>
 <script src="../ct-sso-client.js"></script>
 </body>
 </html>
