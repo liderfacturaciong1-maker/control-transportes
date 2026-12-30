@@ -7,3 +7,12 @@
 .tab.z-novelty{color:#ffdaa5}.tab.z-novelty.selected{background:#682f37;border-color:#b66267;box-shadow:inset 0 -3px #f37c84;color:#fff}
 .delta{color:#ffabb2;font-weight:700}.delta-zero{color:var(--green)}.validation-tabs .tab:focus-visible{outline:2px solid var(--yellow)}
 @media(max-width:720px){.validation-tabs .tab{flex:1 1 120px}}
+
+.billing-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#102331;border:1px solid #496475;border-radius:10px;margin:0 0 16px;padding:13px}
+.billing-strip.billed{background:#12372f;border-color:#498c79}.billing-strip .billing-title{display:block;color:var(--text);font-weight:850}.billing-strip .data-meta{font-size:12px;margin-top:5px}
+.billing-mark{background:#215d4e;color:#b5ffe9;border:1px solid #4e9b83;border-radius:6px;padding:3px 6px;font-size:10px;font-weight:850;margin-left:6px;display:inline-block}
+.listfilters{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.pager{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding-top:13px;flex-wrap:wrap;color:var(--muted);font-size:13px}.pager button{font-size:12px;padding:8px 12px}.ztric-list th,.ztric-list td{padding:10px;font-size:12px}
+@media(max-width:720px){.toolbar nav{width:100%}.toolbar nav .tab{white-space:normal;flex:1 1 120px}.listfilters{width:100%}.listfilters label{flex:1 1 150px}.pager{justify-content:flex-start}}
+
+.ztric-deletebar{display:flex;justify-content:flex-end;gap:10px;margin:0 0 12px}.ztric-deletebar button{font-size:12px}
+.tag.RETIRADO{background:#522b35;color:#f8bdc5}
